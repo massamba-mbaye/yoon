@@ -1,6 +1,15 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { db } from '@/config/firebase';
-import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  BorderRadius,
+  BorderWidth,
+  Colors,
+  IconSizes,
+  Shadows,
+  Spacing,
+  TouchTargets,
+  Typography,
+} from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
@@ -15,6 +24,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface Passenger {
   id: string;
@@ -102,20 +112,31 @@ export default function TripPassengersScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.backgroundSecondary }]}>
+      <SafeAreaView
+        edges={['top']}
+        style={[styles.loadingContainer, { backgroundColor: colors.backgroundSecondary }]}
+      >
         <ActivityIndicator size="large" color={colors.tint} />
         <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Chargement...</Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}>
+    <SafeAreaView
+      edges={['top']}
+      style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}
+    >
       {/* Header */}
       <View
         style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}
       >
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backBtn}
+          accessibilityLabel="Retourner à la page précédente"
+          accessibilityRole="button"
+        >
           <IconSymbol name="chevron.left" size={IconSizes.md} color={colors.tint} />
           <Text style={[styles.backBtnText, { color: colors.tint }]}>Retour</Text>
         </TouchableOpacity>
@@ -314,6 +335,8 @@ export default function TripPassengersScreen() {
                     ]}
                     onPress={() => handleCallPassenger(passenger.passengerPhone)}
                     activeOpacity={0.7}
+                    accessibilityLabel={`Appeler ${passenger.passengerName}`}
+                    accessibilityRole="button"
                   >
                     <IconSymbol
                       name="phone.fill"
@@ -331,6 +354,8 @@ export default function TripPassengersScreen() {
                     ]}
                     onPress={() => handleSMSPassenger(passenger.passengerPhone)}
                     activeOpacity={0.7}
+                    accessibilityLabel={`Envoyer un message à ${passenger.passengerName}`}
+                    accessibilityRole="button"
                   >
                     <IconSymbol name="message.fill" size={IconSizes.sm} color={colors.tint} />
                     <Text style={[styles.smsButtonText, { color: colors.tint }]}>Message</Text>
@@ -341,7 +366,7 @@ export default function TripPassengersScreen() {
           </View>
         )}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -363,10 +388,10 @@ const styles = StyleSheet.create({
 
   // Header
   header: {
-    paddingTop: Spacing['2xl'] + 20,
+    paddingTop: Spacing.lg,
     paddingBottom: Spacing.lg,
     paddingHorizontal: Spacing.lg,
-    borderBottomWidth: 1,
+    borderBottomWidth: BorderWidth.thin,
   },
 
   backBtn: {
@@ -374,6 +399,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.xs,
     marginBottom: Spacing.sm,
+    minHeight: TouchTargets.minimum,
+    justifyContent: 'flex-start',
   },
 
   backBtnText: {
@@ -385,10 +412,12 @@ const styles = StyleSheet.create({
     fontSize: Typography.sizes['2xl'],
     fontWeight: Typography.fontWeights.bold,
     marginBottom: Spacing.xs / 2,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes['2xl'],
   },
 
   headerSubtitle: {
     fontSize: Typography.sizes.base,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.base,
   },
 
   // Content
@@ -423,6 +452,7 @@ const styles = StyleSheet.create({
   tripInfoText: {
     fontSize: Typography.sizes.sm,
     fontWeight: Typography.fontWeights.medium,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.sm,
   },
 
   // Stats Grid
@@ -454,11 +484,13 @@ const styles = StyleSheet.create({
     fontSize: Typography.sizes['2xl'],
     fontWeight: Typography.fontWeights.bold,
     marginBottom: 2,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes['2xl'],
   },
 
   statLabel: {
     fontSize: Typography.sizes.xs,
     textAlign: 'center',
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.xs,
   },
 
   // Revenue Card
@@ -467,7 +499,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.lg,
     padding: Spacing.lg,
     borderRadius: BorderRadius.xl,
-    borderWidth: 1,
+    borderWidth: BorderWidth.thin,
     alignItems: 'center',
   },
 
@@ -481,12 +513,14 @@ const styles = StyleSheet.create({
   revenueLabel: {
     fontSize: Typography.sizes.base,
     fontWeight: Typography.fontWeights.semibold,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.base,
   },
 
   revenueValue: {
     fontSize: Typography.sizes['3xl'],
     fontWeight: Typography.fontWeights.bold,
     color: Colors.secondary.main,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes['3xl'],
   },
 
   // Empty State
@@ -510,6 +544,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.sizes.xl,
     fontWeight: Typography.fontWeights.bold,
     marginBottom: Spacing.xs,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes.xl,
   },
 
   emptySubtext: {
@@ -528,6 +563,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.sizes.lg,
     fontWeight: Typography.fontWeights.bold,
     marginBottom: Spacing.md,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes.lg,
   },
 
   // Passenger Card
@@ -575,10 +611,12 @@ const styles = StyleSheet.create({
     fontSize: Typography.sizes.base,
     fontWeight: Typography.fontWeights.bold,
     marginBottom: 2,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.base,
   },
 
   passengerPhone: {
     fontSize: Typography.sizes.sm,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.sm,
   },
 
   badge: {
@@ -643,9 +681,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.xs,
-    paddingVertical: Spacing.sm + 2,
+    paddingVertical: Spacing.md,
     borderRadius: BorderRadius.lg,
-    borderWidth: 1,
+    borderWidth: BorderWidth.thin,
+    minHeight: TouchTargets.minimum,
   },
 
   callButton: {

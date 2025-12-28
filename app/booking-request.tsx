@@ -10,7 +10,15 @@ import {
   Linking,
 } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
-import { Colors, IconSizes } from '@/constants/theme';
+import {
+  BorderRadius,
+  BorderWidth,
+  Colors,
+  IconSizes,
+  Spacing,
+  TouchTargets,
+  Typography,
+} from '@/constants/theme';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { auth, db } from '@/config/firebase';
@@ -18,6 +26,7 @@ import { doc, getDoc, updateDoc, Timestamp } from 'firebase/firestore';
 import { NotificationType } from '@/types/notifications';
 import { sendPushNotification } from '@/config/notifications';
 import { FirestoreUserData } from '@/types/global';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface BookingRequest {
   id: string;
@@ -255,220 +264,251 @@ export default function BookingRequestScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView
+        edges={['top']}
+        style={[styles.container, { backgroundColor: colors.background }]}
+      >
         <ActivityIndicator size="large" color={colors.tint} />
-      </View>
+      </SafeAreaView>
     );
   }
 
   if (!request) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView
+        edges={['top']}
+        style={[styles.container, { backgroundColor: colors.background }]}
+      >
         <Text style={[styles.errorText, { color: colors.text }]}>Demande non trouvée</Text>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          accessibilityLabel="Retourner"
+          accessibilityRole="button"
+        >
           <Text style={[styles.link, { color: colors.tint }]}>Retourner</Text>
         </TouchableOpacity>
-      </View>
+      </SafeAreaView>
     );
   }
 
   const totalPrice = request.price * request.requestedSeats;
 
   return (
-    <ScrollView
+    <SafeAreaView
+      edges={['top']}
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.contentContainer}
-      bounces={false}
     >
-      {/* Header */}
-      <TouchableOpacity onPress={() => router.back()} style={styles.backButtonContainer}>
-        <Text style={[styles.backButton, { color: colors.tint }]}>← Retourner</Text>
-      </TouchableOpacity>
-
-      {/* Title */}
-      <Text style={[styles.title, { color: colors.text }]}>Demande de Réservation</Text>
-
-      {/* Status Badge */}
-      <View
-        style={[
-          styles.statusContainer,
-          {
-            backgroundColor:
-              request.status === 'pending'
-                ? Colors.warning
-                : request.status === 'accepted'
-                  ? Colors.success
-                  : Colors.error,
-          },
-        ]}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentContainer}
+        showsVerticalScrollIndicator={false}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <IconSymbol
-            name={
-              request.status === 'pending'
-                ? 'clock.fill'
+        {/* Header */}
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backButtonContainer}
+          accessibilityLabel="Retourner à la page précédente"
+          accessibilityRole="button"
+        >
+          <IconSymbol name="chevron.left" size={IconSizes.md} color={colors.tint} />
+          <Text style={[styles.backButton, { color: colors.tint }]}>Retourner</Text>
+        </TouchableOpacity>
+
+        {/* Title */}
+        <Text style={[styles.title, { color: colors.text }]}>Demande de Réservation</Text>
+
+        {/* Status Badge */}
+        <View
+          style={[
+            styles.statusContainer,
+            {
+              backgroundColor:
+                request.status === 'pending'
+                  ? Colors.warning
+                  : request.status === 'accepted'
+                    ? Colors.success
+                    : Colors.error,
+            },
+          ]}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <IconSymbol
+              name={
+                request.status === 'pending'
+                  ? 'clock.fill'
+                  : request.status === 'accepted'
+                    ? 'checkmark.circle.fill'
+                    : 'xmark.circle.fill'
+              }
+              size={IconSizes.sm}
+              color={Colors.light.background}
+            />
+            <Text style={styles.statusText}>
+              {request.status === 'pending'
+                ? 'En attente de réponse'
                 : request.status === 'accepted'
-                  ? 'checkmark.circle.fill'
-                  : 'xmark.circle.fill'
-            }
-            size={IconSizes.sm}
-            color={Colors.light.background}
-          />
-          <Text style={styles.statusText}>
-            {request.status === 'pending'
-              ? 'En attente de réponse'
-              : request.status === 'accepted'
-                ? 'Acceptée'
-                : 'Rejetée'}
-          </Text>
-        </View>
-      </View>
-
-      {/* Passenger Info Card */}
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
-        ]}
-      >
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Passager</Text>
-
-        <View style={styles.infoRow}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Nom</Text>
-          <Text style={[styles.value, { color: colors.text }]}>{request.senderName}</Text>
+                  ? 'Acceptée'
+                  : 'Rejetée'}
+            </Text>
+          </View>
         </View>
 
-        {request.senderPhone && (
+        {/* Passenger Info Card */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Passager</Text>
+
           <View style={styles.infoRow}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Téléphone</Text>
-            <TouchableOpacity>
-              <Text style={[styles.value, { color: colors.tint }]}>{request.senderPhone}</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Nom</Text>
+            <Text style={[styles.value, { color: colors.text }]}>{request.senderName}</Text>
+          </View>
+
+          {request.senderPhone && (
+            <View style={styles.infoRow}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>Téléphone</Text>
+              <TouchableOpacity>
+                <Text style={[styles.value, { color: colors.tint }]}>{request.senderPhone}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          <View style={styles.infoRow}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Places demandées</Text>
+            <Text style={[styles.value, { color: colors.text }]}>{request.requestedSeats}</Text>
+          </View>
+
+          <View style={styles.infoRow}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Demande reçue</Text>
+            <Text style={[styles.value, { color: colors.text }]}>
+              {formatRelativeTime(request.createdAt)}
+            </Text>
+          </View>
+        </View>
+
+        {/* Trip Info Card */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Trajet</Text>
+
+          <View style={styles.infoRow}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Route</Text>
+            <Text style={[styles.value, { color: colors.text }]}>{request.tripRoute}</Text>
+          </View>
+
+          <View style={styles.infoRow}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Départ</Text>
+            <Text style={[styles.value, { color: colors.text }]}>
+              {formatDate(request.departureDate)}
+            </Text>
+          </View>
+
+          <View style={styles.infoRow}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Prix par place</Text>
+            <Text style={[styles.value, { color: colors.tint }]}>
+              {request.price.toFixed(0)} CFA
+            </Text>
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+          <View style={styles.infoRow}>
+            <Text style={[styles.label, { color: colors.textSecondary, fontWeight: 'bold' }]}>
+              Total pour {request.requestedSeats} place{request.requestedSeats > 1 ? 's' : ''}
+            </Text>
+            <Text style={[styles.value, { color: colors.tint, fontSize: 18, fontWeight: 'bold' }]}>
+              {totalPrice.toFixed(0)} CFA
+            </Text>
+          </View>
+        </View>
+
+        {/* Message Card */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Message du Passager</Text>
+
+          <Text style={[styles.message, { color: colors.text }]}>{request.message}</Text>
+        </View>
+
+        {/* Action Buttons */}
+        {request.status === 'pending' && (
+          <View style={styles.actionContainer}>
+            <TouchableOpacity
+              style={[styles.rejectButton, { borderColor: Colors.error }]}
+              onPress={handleReject}
+              disabled={responding}
+              accessibilityLabel="Rejeter la demande de réservation"
+              accessibilityRole="button"
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
+                <IconSymbol
+                  name={responding ? 'clock.fill' : 'xmark.circle'}
+                  size={IconSizes.sm}
+                  color={Colors.error}
+                />
+                <Text style={[styles.rejectButtonText, { color: Colors.error }]}>
+                  {responding ? 'Traitement...' : 'Rejeter'}
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.acceptButton, { backgroundColor: Colors.success }]}
+              onPress={handleAccept}
+              disabled={responding}
+              accessibilityLabel="Accepter la demande de réservation"
+              accessibilityRole="button"
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
+                <IconSymbol
+                  name={responding ? 'clock.fill' : 'checkmark.circle'}
+                  size={IconSizes.sm}
+                  color={Colors.light.background}
+                />
+                <Text style={styles.acceptButtonText}>
+                  {responding ? 'Traitement...' : 'Accepter'}
+                </Text>
+              </View>
             </TouchableOpacity>
           </View>
         )}
 
-        <View style={styles.infoRow}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Places demandées</Text>
-          <Text style={[styles.value, { color: colors.text }]}>{request.requestedSeats}</Text>
-        </View>
-
-        <View style={styles.infoRow}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Demande reçue</Text>
-          <Text style={[styles.value, { color: colors.text }]}>
-            {formatRelativeTime(request.createdAt)}
-          </Text>
-        </View>
-      </View>
-
-      {/* Trip Info Card */}
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
-        ]}
-      >
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Trajet</Text>
-
-        <View style={styles.infoRow}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Route</Text>
-          <Text style={[styles.value, { color: colors.text }]}>{request.tripRoute}</Text>
-        </View>
-
-        <View style={styles.infoRow}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Départ</Text>
-          <Text style={[styles.value, { color: colors.text }]}>
-            {formatDate(request.departureDate)}
-          </Text>
-        </View>
-
-        <View style={styles.infoRow}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Prix par place</Text>
-          <Text style={[styles.value, { color: colors.tint }]}>{request.price.toFixed(0)} CFA</Text>
-        </View>
-
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-        <View style={styles.infoRow}>
-          <Text style={[styles.label, { color: colors.textSecondary, fontWeight: 'bold' }]}>
-            Total pour {request.requestedSeats} place{request.requestedSeats > 1 ? 's' : ''}
-          </Text>
-          <Text style={[styles.value, { color: colors.tint, fontSize: 18, fontWeight: 'bold' }]}>
-            {totalPrice.toFixed(0)} CFA
-          </Text>
-        </View>
-      </View>
-
-      {/* Message Card */}
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.backgroundSecondary, borderColor: colors.border },
-        ]}
-      >
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Message du Passager</Text>
-
-        <Text style={[styles.message, { color: colors.text }]}>{request.message}</Text>
-      </View>
-
-      {/* Action Buttons */}
-      {request.status === 'pending' && (
-        <View style={styles.actionContainer}>
+        {request.status !== 'pending' && request.senderPhone && (
           <TouchableOpacity
-            style={[styles.rejectButton, { borderColor: Colors.error }]}
-            onPress={handleReject}
-            disabled={responding}
+            style={[styles.acceptButton, { backgroundColor: '#25D366' }]}
+            onPress={() => {
+              if (request.senderPhone) {
+                const phone = request.senderPhone.replace(/\D/g, '');
+                const message = `Bonjour, concernant votre réservation pour le trajet ${request.tripRoute}`;
+                Linking.openURL(
+                  `whatsapp://send?phone=${phone}&text=${encodeURIComponent(message)}`
+                );
+              }
+            }}
+            accessibilityLabel={`Contacter ${request.senderName} sur WhatsApp`}
+            accessibilityRole="button"
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <IconSymbol
-                name={responding ? 'clock.fill' : 'xmark.circle'}
-                size={IconSizes.sm}
-                color={Colors.error}
-              />
-              <Text style={[styles.rejectButtonText, { color: Colors.error }]}>
-                {responding ? 'Traitement...' : 'Rejeter'}
-              </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
+              <IconSymbol name="message.fill" size={IconSizes.sm} color={Colors.light.background} />
+              <Text style={styles.acceptButtonText}>Contacter sur WhatsApp</Text>
             </View>
           </TouchableOpacity>
+        )}
 
-          <TouchableOpacity
-            style={[styles.acceptButton, { backgroundColor: Colors.success }]}
-            onPress={handleAccept}
-            disabled={responding}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <IconSymbol
-                name={responding ? 'clock.fill' : 'checkmark.circle'}
-                size={IconSizes.sm}
-                color={Colors.light.background}
-              />
-              <Text style={styles.acceptButtonText}>
-                {responding ? 'Traitement...' : 'Accepter'}
-              </Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {request.status !== 'pending' && request.senderPhone && (
-        <TouchableOpacity
-          style={[styles.acceptButton, { backgroundColor: '#25D366' }]}
-          onPress={() => {
-            if (request.senderPhone) {
-              const phone = request.senderPhone.replace(/\D/g, '');
-              const message = `Bonjour, concernant votre réservation pour le trajet ${request.tripRoute}`;
-              Linking.openURL(`whatsapp://send?phone=${phone}&text=${encodeURIComponent(message)}`);
-            }
-          }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <IconSymbol name="message.fill" size={IconSizes.sm} color={Colors.light.background} />
-            <Text style={styles.acceptButtonText}>Contacter sur WhatsApp</Text>
-          </View>
-        </TouchableOpacity>
-      )}
-
-      <View style={{ height: 30 }} />
-    </ScrollView>
+        <View style={{ height: 30 }} />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -476,105 +516,120 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  scrollView: {
+    flex: 1,
+  },
   contentContainer: {
-    padding: 16,
+    padding: Spacing.lg,
   },
   backButtonContainer: {
-    marginBottom: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    marginBottom: Spacing.lg,
+    minHeight: TouchTargets.minimum,
   },
   backButton: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.semibold,
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 16,
+    fontSize: Typography.sizes['2xl'],
+    fontWeight: Typography.fontWeights.bold,
+    marginBottom: Spacing.lg,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes['2xl'],
   },
   statusContainer: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    marginBottom: 16,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.lg,
   },
   statusText: {
     color: Colors.light.background,
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.semibold,
     textAlign: 'center',
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.sm,
   },
   card: {
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 1,
+    borderRadius: BorderRadius.xl,
+    padding: Spacing.lg,
+    marginBottom: Spacing.lg,
+    borderWidth: BorderWidth.thin,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 12,
+    fontSize: Typography.sizes.lg,
+    fontWeight: Typography.fontWeights.bold,
+    marginBottom: Spacing.md,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes.lg,
   },
   infoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
+    marginBottom: Spacing.md,
+    paddingBottom: Spacing.md,
+    borderBottomWidth: BorderWidth.thin,
   },
   label: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.medium,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.sm,
   },
   value: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.semibold,
     textAlign: 'right',
     flex: 1,
-    marginLeft: 12,
+    marginLeft: Spacing.md,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.sm,
   },
   divider: {
-    height: 1,
-    marginVertical: 12,
+    height: BorderWidth.thin,
+    marginVertical: Spacing.md,
   },
   message: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: Typography.sizes.sm,
+    lineHeight: Typography.lineHeights.relaxed * Typography.sizes.sm,
     fontStyle: 'italic',
   },
   actionContainer: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 16,
+    gap: Spacing.md,
+    marginTop: Spacing.lg,
   },
   rejectButton: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
-    borderWidth: 1,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.md,
+    borderWidth: BorderWidth.thin,
     alignItems: 'center',
+    minHeight: TouchTargets.minimum,
   },
   rejectButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.semibold,
   },
   acceptButton: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.md,
     alignItems: 'center',
+    minHeight: TouchTargets.minimum,
   },
   acceptButtonText: {
     color: Colors.light.background,
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.semibold,
   },
   errorText: {
-    fontSize: 16,
-    marginBottom: 16,
+    fontSize: Typography.sizes.lg,
+    marginBottom: Spacing.lg,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.lg,
   },
   link: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.semibold,
   },
 });

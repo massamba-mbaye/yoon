@@ -1,7 +1,16 @@
 import { TripCard } from '@/components/TripCard';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { auth, db } from '@/config/firebase';
-import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  BorderRadius,
+  BorderWidth,
+  Colors,
+  IconSizes,
+  Shadows,
+  Spacing,
+  TouchTargets,
+  Typography,
+} from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useRouter } from 'expo-router';
 import { collection, deleteDoc, doc, getDocs, query, where } from 'firebase/firestore';
@@ -15,6 +24,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface Trip {
   id: string;
@@ -113,20 +123,31 @@ export default function MyTripsScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.backgroundSecondary }]}>
+      <SafeAreaView
+        edges={['top']}
+        style={[styles.loadingContainer, { backgroundColor: colors.backgroundSecondary }]}
+      >
         <ActivityIndicator size="large" color={colors.tint} />
         <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Chargement...</Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}>
+    <SafeAreaView
+      edges={['top']}
+      style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}
+    >
       {/* Header */}
       <View
         style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}
       >
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backBtn}
+          accessibilityLabel="Retourner à la page précédente"
+          accessibilityRole="button"
+        >
           <IconSymbol name="chevron.left" size={IconSizes.md} color={colors.tint} />
           <Text style={[styles.backBtnText, { color: colors.tint }]}>Retour</Text>
         </TouchableOpacity>
@@ -156,6 +177,8 @@ export default function MyTripsScreen() {
               style={styles.publishButton}
               onPress={() => router.push('/(tabs)/explore')}
               activeOpacity={0.7}
+              accessibilityLabel="Publier un nouveau trajet"
+              accessibilityRole="button"
             >
               <IconSymbol
                 name="plus.circle.fill"
@@ -206,6 +229,8 @@ export default function MyTripsScreen() {
                         handleViewPassengers(trip.id, trip.departure, trip.destination)
                       }
                       activeOpacity={0.7}
+                      accessibilityLabel="Voir les passagers de ce trajet"
+                      accessibilityRole="button"
                     >
                       <IconSymbol name="person.fill" size={IconSizes.sm} color={colors.tint} />
                       <Text style={[styles.viewButtonText, { color: colors.tint }]}>Passagers</Text>
@@ -222,6 +247,8 @@ export default function MyTripsScreen() {
                       ]}
                       onPress={() => handleDeleteTrip(trip.id)}
                       activeOpacity={0.7}
+                      accessibilityLabel="Supprimer ce trajet"
+                      accessibilityRole="button"
                     >
                       <IconSymbol name="trash.fill" size={IconSizes.sm} color={Colors.error} />
                       <Text style={styles.deleteButtonText}>Supprimer</Text>
@@ -233,7 +260,7 @@ export default function MyTripsScreen() {
           </View>
         )}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -255,10 +282,10 @@ const styles = StyleSheet.create({
 
   // Header
   header: {
-    paddingTop: Spacing['2xl'] + 20,
+    paddingTop: Spacing.lg,
     paddingBottom: Spacing.lg,
     paddingHorizontal: Spacing.lg,
-    borderBottomWidth: 1,
+    borderBottomWidth: BorderWidth.thin,
   },
 
   backBtn: {
@@ -266,6 +293,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.xs,
     marginBottom: Spacing.sm,
+    minHeight: TouchTargets.minimum,
+    justifyContent: 'flex-start',
   },
 
   backBtnText: {
@@ -276,6 +305,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: Typography.sizes['2xl'],
     fontWeight: Typography.fontWeights.bold,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes['2xl'],
   },
 
   // Content
@@ -309,6 +339,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.sizes.xl,
     fontWeight: Typography.fontWeights.bold,
     marginBottom: Spacing.xs,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes.xl,
   },
 
   emptySubtext: {
@@ -327,6 +358,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
     paddingVertical: Spacing.md,
     borderRadius: BorderRadius.lg,
+    minHeight: TouchTargets.minimum,
     ...Shadows.md,
   },
 
@@ -363,11 +395,13 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: Typography.sizes['3xl'],
     fontWeight: Typography.fontWeights.bold,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes['3xl'],
   },
 
   statLabel: {
     fontSize: Typography.sizes.sm,
     marginTop: -4,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.sm,
   },
 
   // Trips List
@@ -392,9 +426,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.xs,
-    paddingVertical: Spacing.sm + 2,
+    paddingVertical: Spacing.md,
     borderRadius: BorderRadius.lg,
-    borderWidth: 1,
+    borderWidth: BorderWidth.thin,
+    minHeight: TouchTargets.minimum,
   },
 
   viewButton: {
