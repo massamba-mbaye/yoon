@@ -1,6 +1,15 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { auth, db } from '@/config/firebase';
-import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  BorderRadius,
+  BorderWidth,
+  Colors,
+  IconSizes,
+  Shadows,
+  Spacing,
+  TouchTargets,
+  Typography,
+} from '@/constants/theme';
 import { FirestoreBookingData, FirestoreTripData } from '@/types/global';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useRouter } from 'expo-router';
@@ -26,6 +35,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface Booking {
   id: string;
@@ -175,208 +185,232 @@ Réservé via Yoon`;
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}>
-      {/* Header */}
-      <View
-        style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}
-      >
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <IconSymbol name="chevron.left" size={IconSizes.md} color={colors.tint} />
-          <Text style={[styles.backBtnText, { color: colors.tint }]}>Retour</Text>
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>Mes réservations</Text>
-      </View>
+    <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.card }]}>
+      <View style={[styles.content, { backgroundColor: colors.backgroundSecondary }]}>
+        {/* Header */}
+        <View
+          style={[
+            styles.header,
+            { backgroundColor: colors.card, borderBottomColor: colors.border },
+          ]}
+        >
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backBtn}
+            accessibilityLabel="Retourner à la page précédente"
+            accessibilityRole="button"
+          >
+            <IconSymbol name="chevron.left" size={IconSizes.md} color={colors.tint} />
+            <Text style={[styles.backBtnText, { color: colors.tint }]}>Retour</Text>
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Mes réservations</Text>
+        </View>
 
-      <ScrollView
-        style={styles.content}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {bookings.length === 0 ? (
-          <View style={styles.emptyState}>
-            <View
-              style={[
-                styles.emptyIconContainer,
-                { backgroundColor: colorScheme === 'dark' ? Colors.gray[800] : Colors.gray[100] },
-              ]}
-            >
-              <IconSymbol name="ticket.fill" size={IconSizes.xl * 2} color={colors.textSecondary} />
+        <ScrollView
+          style={styles.content}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          {bookings.length === 0 ? (
+            <View style={styles.emptyState}>
+              <View
+                style={[
+                  styles.emptyIconContainer,
+                  { backgroundColor: colorScheme === 'dark' ? Colors.gray[800] : Colors.gray[100] },
+                ]}
+              >
+                <IconSymbol
+                  name="ticket.fill"
+                  size={IconSizes.xl * 2}
+                  color={colors.textSecondary}
+                />
+              </View>
+              <Text style={[styles.emptyText, { color: colors.text }]}>Aucune réservation</Text>
+              <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
+                Recherchez un trajet et réservez votre place pour commencer
+              </Text>
+              <TouchableOpacity
+                style={styles.searchButton}
+                onPress={() => router.push('/(tabs)')}
+                activeOpacity={0.7}
+              >
+                <IconSymbol
+                  name="magnifyingglass"
+                  size={IconSizes.md}
+                  color={Colors.light.background}
+                />
+                <Text style={styles.searchButtonText}>Rechercher un trajet</Text>
+              </TouchableOpacity>
             </View>
-            <Text style={[styles.emptyText, { color: colors.text }]}>Aucune réservation</Text>
-            <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
-              Recherchez un trajet et réservez votre place pour commencer
-            </Text>
-            <TouchableOpacity
-              style={styles.searchButton}
-              onPress={() => router.push('/(tabs)')}
-              activeOpacity={0.7}
-            >
-              <IconSymbol
-                name="magnifyingglass"
-                size={IconSizes.md}
-                color={Colors.light.background}
-              />
-              <Text style={styles.searchButtonText}>Rechercher un trajet</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={styles.bookingsContainer}>
-            <View style={[styles.statsCard, { backgroundColor: colors.card }]}>
-              <View style={styles.statItem}>
-                <IconSymbol name="ticket.fill" size={IconSizes.lg} color={Colors.secondary.main} />
-                <View style={styles.statContent}>
-                  <Text style={[styles.statNumber, { color: colors.text }]}>{bookings.length}</Text>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                    Réservation{bookings.length > 1 ? 's' : ''} active
-                    {bookings.length > 1 ? 's' : ''}
-                  </Text>
+          ) : (
+            <View style={styles.bookingsContainer}>
+              <View style={[styles.statsCard, { backgroundColor: colors.card }]}>
+                <View style={styles.statItem}>
+                  <IconSymbol
+                    name="ticket.fill"
+                    size={IconSizes.lg}
+                    color={Colors.secondary.main}
+                  />
+                  <View style={styles.statContent}>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>
+                      {bookings.length}
+                    </Text>
+                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+                      Réservation{bookings.length > 1 ? 's' : ''} active
+                      {bookings.length > 1 ? 's' : ''}
+                    </Text>
+                  </View>
                 </View>
               </View>
-            </View>
 
-            {bookings.map(booking =>
-              booking.trip ? (
-                <View
-                  key={booking.id}
-                  style={[styles.bookingCard, { backgroundColor: colors.card }]}
-                >
-                  {/* Route */}
-                  <View style={styles.routeSection}>
-                    <View style={styles.routeRow}>
-                      <View style={styles.routeDot}>
-                        <IconSymbol
-                          name="location.fill"
-                          size={IconSizes.sm}
-                          color={Colors.primary.main}
-                        />
+              {bookings.map(booking =>
+                booking.trip ? (
+                  <View
+                    key={booking.id}
+                    style={[styles.bookingCard, { backgroundColor: colors.card }]}
+                  >
+                    {/* Route */}
+                    <View style={styles.routeSection}>
+                      <View style={styles.routeRow}>
+                        <View style={styles.routeDot}>
+                          <IconSymbol
+                            name="location.fill"
+                            size={IconSizes.sm}
+                            color={Colors.primary.main}
+                          />
+                        </View>
+                        <Text style={[styles.cityText, { color: colors.text }]}>
+                          {booking.trip.departure}
+                        </Text>
                       </View>
-                      <Text style={[styles.cityText, { color: colors.text }]}>
-                        {booking.trip.departure}
+
+                      <View style={[styles.routeLine, { backgroundColor: colors.border }]} />
+
+                      <View style={styles.routeRow}>
+                        <View style={[styles.routeDot, styles.destinationDot]}>
+                          <IconSymbol
+                            name="location.fill"
+                            size={IconSizes.sm}
+                            color={Colors.secondary.main}
+                          />
+                        </View>
+                        <Text style={[styles.cityText, { color: colors.text }]}>
+                          {booking.trip.destination}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+                    {/* Info */}
+                    <View style={styles.infoSection}>
+                      <View style={styles.infoRow}>
+                        <IconSymbol name="calendar" size={IconSizes.sm} color={colors.icon} />
+                        <Text style={[styles.infoText, { color: colors.text }]}>
+                          {booking.trip.date}
+                        </Text>
+                      </View>
+
+                      <View style={styles.infoRow}>
+                        <IconSymbol name="clock.fill" size={IconSizes.sm} color={colors.icon} />
+                        <Text style={[styles.infoText, { color: colors.text }]}>
+                          {booking.trip.time}
+                        </Text>
+                      </View>
+
+                      <View style={styles.infoRow}>
+                        <IconSymbol name="chair.fill" size={IconSizes.sm} color={colors.icon} />
+                        <Text style={[styles.infoText, { color: colors.text }]}>
+                          {booking.seatsBooked} place{booking.seatsBooked > 1 ? 's' : ''}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+                    {/* Driver & Price */}
+                    <View style={styles.footer}>
+                      <View style={styles.driverSection}>
+                        <IconSymbol name="person.fill" size={IconSizes.sm} color={colors.icon} />
+                        <Text style={[styles.driverText, { color: colors.text }]}>
+                          {booking.trip.driverName}
+                        </Text>
+                      </View>
+
+                      <Text style={[styles.priceText, { color: colors.tint }]}>
+                        {booking.totalPrice} CFA
                       </Text>
                     </View>
 
-                    <View style={[styles.routeLine, { backgroundColor: colors.border }]} />
-
-                    <View style={styles.routeRow}>
-                      <View style={[styles.routeDot, styles.destinationDot]}>
+                    {/* Actions */}
+                    <View style={styles.actionsRow}>
+                      <TouchableOpacity
+                        style={[
+                          styles.actionButton,
+                          styles.detailsButton,
+                          { backgroundColor: colors.tint + '20', borderColor: colors.tint },
+                        ]}
+                        onPress={() => handleViewTripDetails(booking.tripId)}
+                        activeOpacity={0.7}
+                      >
                         <IconSymbol
-                          name="location.fill"
+                          name="info.circle.fill"
+                          size={IconSizes.sm}
+                          color={colors.tint}
+                        />
+                        <Text style={[styles.detailsButtonText, { color: colors.tint }]}>
+                          Détails
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[
+                          styles.actionButton,
+                          styles.shareButton,
+                          {
+                            backgroundColor: Colors.secondary.main + '20',
+                            borderColor: Colors.secondary.main,
+                          },
+                        ]}
+                        onPress={() => void handleShareBooking(booking)}
+                        activeOpacity={0.7}
+                      >
+                        <IconSymbol
+                          name="square.and.arrow.up"
                           size={IconSizes.sm}
                           color={Colors.secondary.main}
                         />
-                      </View>
-                      <Text style={[styles.cityText, { color: colors.text }]}>
-                        {booking.trip.destination}
-                      </Text>
+                        <Text style={styles.shareButtonText}>Partager</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[
+                          styles.actionButton,
+                          styles.cancelButton,
+                          {
+                            backgroundColor: Colors.error + (colorScheme === 'dark' ? '20' : '10'),
+                            borderColor: Colors.error,
+                          },
+                        ]}
+                        onPress={() => handleCancelBooking(booking)}
+                        activeOpacity={0.7}
+                      >
+                        <IconSymbol
+                          name="xmark.circle.fill"
+                          size={IconSizes.sm}
+                          color={Colors.error}
+                        />
+                        <Text style={styles.cancelButtonText}>Annuler</Text>
+                      </TouchableOpacity>
                     </View>
                   </View>
-
-                  <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-                  {/* Info */}
-                  <View style={styles.infoSection}>
-                    <View style={styles.infoRow}>
-                      <IconSymbol name="calendar" size={IconSizes.sm} color={colors.icon} />
-                      <Text style={[styles.infoText, { color: colors.text }]}>
-                        {booking.trip.date}
-                      </Text>
-                    </View>
-
-                    <View style={styles.infoRow}>
-                      <IconSymbol name="clock.fill" size={IconSizes.sm} color={colors.icon} />
-                      <Text style={[styles.infoText, { color: colors.text }]}>
-                        {booking.trip.time}
-                      </Text>
-                    </View>
-
-                    <View style={styles.infoRow}>
-                      <IconSymbol name="chair.fill" size={IconSizes.sm} color={colors.icon} />
-                      <Text style={[styles.infoText, { color: colors.text }]}>
-                        {booking.seatsBooked} place{booking.seatsBooked > 1 ? 's' : ''}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-                  {/* Driver & Price */}
-                  <View style={styles.footer}>
-                    <View style={styles.driverSection}>
-                      <IconSymbol name="person.fill" size={IconSizes.sm} color={colors.icon} />
-                      <Text style={[styles.driverText, { color: colors.text }]}>
-                        {booking.trip.driverName}
-                      </Text>
-                    </View>
-
-                    <Text style={[styles.priceText, { color: colors.tint }]}>
-                      {booking.totalPrice} CFA
-                    </Text>
-                  </View>
-
-                  {/* Actions */}
-                  <View style={styles.actionsRow}>
-                    <TouchableOpacity
-                      style={[
-                        styles.actionButton,
-                        styles.detailsButton,
-                        { backgroundColor: colors.tint + '20', borderColor: colors.tint },
-                      ]}
-                      onPress={() => handleViewTripDetails(booking.tripId)}
-                      activeOpacity={0.7}
-                    >
-                      <IconSymbol name="info.circle.fill" size={IconSizes.sm} color={colors.tint} />
-                      <Text style={[styles.detailsButtonText, { color: colors.tint }]}>
-                        Détails
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[
-                        styles.actionButton,
-                        styles.shareButton,
-                        {
-                          backgroundColor: Colors.secondary.main + '20',
-                          borderColor: Colors.secondary.main,
-                        },
-                      ]}
-                      onPress={() => void handleShareBooking(booking)}
-                      activeOpacity={0.7}
-                    >
-                      <IconSymbol
-                        name="square.and.arrow.up"
-                        size={IconSizes.sm}
-                        color={Colors.secondary.main}
-                      />
-                      <Text style={styles.shareButtonText}>Partager</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[
-                        styles.actionButton,
-                        styles.cancelButton,
-                        {
-                          backgroundColor: Colors.error + (colorScheme === 'dark' ? '20' : '10'),
-                          borderColor: Colors.error,
-                        },
-                      ]}
-                      onPress={() => handleCancelBooking(booking)}
-                      activeOpacity={0.7}
-                    >
-                      <IconSymbol
-                        name="xmark.circle.fill"
-                        size={IconSizes.sm}
-                        color={Colors.error}
-                      />
-                      <Text style={styles.cancelButtonText}>Annuler</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              ) : null
-            )}
-          </View>
-        )}
-      </ScrollView>
-    </View>
+                ) : null
+              )}
+            </View>
+          )}
+        </ScrollView>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -398,10 +432,10 @@ const styles = StyleSheet.create({
 
   // Header
   header: {
-    paddingTop: Spacing['2xl'] + 20,
+    paddingTop: Spacing.lg,
     paddingBottom: Spacing.lg,
     paddingHorizontal: Spacing.lg,
-    borderBottomWidth: 1,
+    borderBottomWidth: BorderWidth.thin,
   },
 
   backBtn: {
@@ -409,6 +443,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.xs,
     marginBottom: Spacing.sm,
+    minHeight: TouchTargets.minimum,
   },
 
   backBtnText: {
@@ -419,6 +454,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: Typography.sizes['2xl'],
     fontWeight: Typography.fontWeights.bold,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes['2xl'],
   },
 
   // Content
@@ -616,9 +652,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.xs,
-    paddingVertical: Spacing.sm,
+    paddingVertical: Spacing.md,
     borderRadius: BorderRadius.lg,
-    borderWidth: 1,
+    borderWidth: BorderWidth.thin,
+    minHeight: TouchTargets.minimum,
   },
 
   detailsButton: {

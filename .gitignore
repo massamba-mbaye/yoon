@@ -82,4 +82,7 @@ android/
 coverage/
 
 # Misc
-.eslintcacheserviceAccountKey.json
+.eslintcache
+
+# Firebase credentials
+serviceAccountKey.json

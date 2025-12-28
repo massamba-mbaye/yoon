@@ -10,10 +10,19 @@ import {
   Alert,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Colors } from '@/constants/theme';
+import {
+  BorderRadius,
+  BorderWidth,
+  Colors,
+  Shadows,
+  Spacing,
+  TouchTargets,
+  Typography,
+} from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { auth, db } from '@/config/firebase';
 import { collection, query, where, getDocs, orderBy, doc, getDoc } from 'firebase/firestore';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface Trip {
   id: string;
@@ -315,7 +324,10 @@ export default function MesTrajetsScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      edges={['top']}
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
       {/* Header */}
       <View
         style={[
@@ -396,7 +408,7 @@ export default function MesTrajetsScreen() {
           </TouchableOpacity>
         </View>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -405,41 +417,45 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.lg,
+    borderBottomWidth: BorderWidth.thin,
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    fontSize: Typography.sizes['2xl'],
+    fontWeight: Typography.fontWeights.bold,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes['2xl'],
   },
   tabsContainer: {
     flexDirection: 'row',
-    borderBottomWidth: 1,
+    borderBottomWidth: BorderWidth.thin,
   },
   tab: {
     flex: 1,
-    paddingVertical: 12,
+    paddingVertical: Spacing.md,
     alignItems: 'center',
+    minHeight: TouchTargets.comfortable,
+    justifyContent: 'center',
   },
   tabText: {
-    fontSize: 14,
+    fontSize: Typography.sizes.sm,
   },
   listContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
   },
   tripCard: {
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
+    borderRadius: BorderRadius.xl,
+    padding: Spacing.lg,
+    marginBottom: Spacing.md,
+    borderWidth: BorderWidth.thin,
+    ...Shadows.md,
   },
   tripHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: Spacing.sm,
   },
   routeInfo: {
     flexDirection: 'row',
@@ -447,49 +463,52 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   city: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.semibold,
   },
   arrow: {
     width: 20,
-    height: 1,
-    marginHorizontal: 8,
+    height: BorderWidth.thin,
+    marginHorizontal: Spacing.sm,
   },
   statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    marginLeft: 8,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs / 2,
+    borderRadius: BorderRadius.md,
+    marginLeft: Spacing.sm,
   },
   statusText: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: Typography.sizes.xs,
+    fontWeight: Typography.fontWeights.semibold,
   },
   dateTime: {
-    fontSize: 12,
-    marginBottom: 12,
+    fontSize: Typography.sizes.sm,
+    marginBottom: Spacing.md,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.sm,
   },
   divider: {
-    height: 1,
-    marginVertical: 12,
+    height: BorderWidth.thin,
+    marginVertical: Spacing.md,
   },
   driverInfo: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: Spacing.md,
   },
   driverName: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 4,
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.semibold,
+    marginBottom: Spacing.xs / 2,
+    lineHeight: Typography.lineHeights.tight * Typography.sizes.sm,
   },
   carModel: {
-    fontSize: 12,
+    fontSize: Typography.sizes.sm,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.sm,
   },
   price: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: Typography.sizes.lg,
+    fontWeight: Typography.fontWeights.bold,
   },
   bottomInfo: {
     flexDirection: 'row',
@@ -497,38 +516,45 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   seatsInfo: {
-    fontSize: 12,
+    fontSize: Typography.sizes.sm,
     flex: 1,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.sm,
   },
   messageBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 6,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    minHeight: TouchTargets.minimum,
+    justifyContent: 'center',
   },
   messageBtnText: {
     color: Colors.light.background,
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.semibold,
   },
   emptyState: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: Spacing.lg,
   },
   emptyStateText: {
-    fontSize: 16,
-    marginBottom: 24,
+    fontSize: Typography.sizes.lg,
+    marginBottom: Spacing['2xl'],
     textAlign: 'center',
+    lineHeight: Typography.lineHeights.relaxed * Typography.sizes.lg,
   },
   createTripBtn: {
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
+    paddingHorizontal: Spacing['2xl'],
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.lg,
+    minHeight: TouchTargets.comfortable,
+    justifyContent: 'center',
+    ...Shadows.md,
   },
   createTripBtnText: {
     color: Colors.light.background,
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.semibold,
   },
 });

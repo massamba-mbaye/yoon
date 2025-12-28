@@ -151,6 +151,12 @@ export const BorderRadius = {
   full: 9999,
 };
 
+export const BorderWidth = {
+  thin: 1,
+  medium: 2,
+  thick: 3,
+};
+
 // Ombres - Using boxShadow format
 export const Shadows = {
   none: {
@@ -233,16 +239,25 @@ export const IconSizes = {
   '2xl': 48,
 };
 
+// Touch targets (minimum sizes for mobile accessibility)
+export const TouchTargets = {
+  minimum: 44, // iOS/Android minimum recommended size
+  comfortable: 48,
+  large: 56,
+};
+
 // Export d'un thème par défaut
 export const DefaultTheme = {
   colors: Colors,
   typography: Typography,
   spacing: Spacing,
   borderRadius: BorderRadius,
+  borderWidth: BorderWidth,
   shadows: Shadows,
   animations: Animations,
   icons: Icons,
   iconSizes: IconSizes,
+  touchTargets: TouchTargets,
 };
 
 export type Theme = typeof DefaultTheme;

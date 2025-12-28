@@ -54,7 +54,7 @@ export function Button({
 
   const textStyles = [styles.text, styles[`${variant}Text`], styles[`${size}Text`]];
 
-  const iconSize = size === 'small' ? IconSizes.sm : size === 'large' ? IconSizes.md : IconSizes.sm;
+  const iconSize = size === 'small' ? IconSizes.sm : size === 'large' ? IconSizes.lg : IconSizes.md;
   const iconColor =
     variant === 'outline' || variant === 'secondary'
       ? Colors.primary.main
