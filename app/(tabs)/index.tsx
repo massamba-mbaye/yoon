@@ -1,7 +1,16 @@
 import { TripCard } from '@/components/TripCard';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { db } from '@/config/firebase';
-import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  BorderRadius,
+  BorderWidth,
+  Colors,
+  IconSizes,
+  Shadows,
+  Spacing,
+  TouchTargets,
+  Typography,
+} from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
@@ -16,6 +25,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface Trip {
   id: string;
@@ -125,117 +135,127 @@ export default function SearchScreen() {
   }
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Header */}
-      <View style={styles.header}>
-        <IconSymbol name="magnifyingglass" size={IconSizes.xl} color={colors.tint} />
-        <Text style={[styles.title, { color: colors.text }]}>Rechercher un trajet</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          Trouvez le covoiturage parfait pour votre voyage
-        </Text>
-      </View>
-
-      {/* Formulaire de recherche */}
-      <View style={[styles.searchCard, { backgroundColor: colors.card }]}>
-        <View style={styles.inputGroup}>
-          <View style={styles.inputLabelContainer}>
-            <IconSymbol name="location.fill" size={IconSizes.sm} color={colors.tint} />
-            <Text style={[styles.label, { color: colors.text }]}>Départ</Text>
-          </View>
-          <TextInput
-            style={[
-              styles.input,
-              {
-                borderColor: colors.border,
-                color: colors.text,
-                backgroundColor: colors.background,
-              },
-            ]}
-            placeholder="Ex: Dakar"
-            placeholderTextColor={colors.textSecondary}
-            value={departure}
-            onChangeText={setDeparture}
-          />
+    <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <ScrollView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <IconSymbol name="magnifyingglass" size={IconSizes.xl} color={colors.tint} />
+          <Text style={[styles.title, { color: colors.text }]}>Rechercher un trajet</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            Trouvez le covoiturage parfait pour votre voyage
+          </Text>
         </View>
 
-        <View style={styles.inputGroup}>
-          <View style={styles.inputLabelContainer}>
-            <IconSymbol name="location.fill" size={IconSizes.sm} color={Colors.secondary.main} />
-            <Text style={[styles.label, { color: colors.text }]}>Destination</Text>
-          </View>
-          <TextInput
-            style={[
-              styles.input,
-              {
-                borderColor: colors.border,
-                color: colors.text,
-                backgroundColor: colors.background,
-              },
-            ]}
-            placeholder="Ex: Thiès"
-            placeholderTextColor={colors.textSecondary}
-            value={destination}
-            onChangeText={setDestination}
-          />
-        </View>
-
-        <View style={styles.buttonGroup}>
-          <TouchableOpacity
-            style={styles.searchButton}
-            onPress={() => handleSearch()}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.searchButtonText}>Rechercher</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.resetButton,
-              { backgroundColor: colorScheme === 'dark' ? Colors.gray[700] : Colors.gray[200] },
-            ]}
-            onPress={handleReset}
-            activeOpacity={0.7}
-          >
-            <Text
+        {/* Formulaire de recherche */}
+        <View style={[styles.searchCard, { backgroundColor: colors.card }]}>
+          <View style={styles.inputGroup}>
+            <View style={styles.inputLabelContainer}>
+              <IconSymbol name="location.fill" size={IconSizes.sm} color={colors.tint} />
+              <Text style={[styles.label, { color: colors.text }]}>Départ</Text>
+            </View>
+            <TextInput
               style={[
-                styles.resetButtonText,
-                { color: colorScheme === 'dark' ? Colors.gray[300] : Colors.gray[700] },
+                styles.input,
+                {
+                  borderColor: colors.border,
+                  color: colors.text,
+                  backgroundColor: colors.background,
+                },
               ]}
-            >
-              Réinitialiser
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+              placeholder="Ex: Dakar"
+              placeholderTextColor={colors.textSecondary}
+              value={departure}
+              onChangeText={setDeparture}
+            />
+          </View>
 
-      {/* Liste des trajets */}
-      {filteredTrips.length > 0 ? (
-        <View style={styles.tripsSection}>
-          <Text style={[styles.resultsCount, { color: colors.textSecondary }]}>
-            {filteredTrips.length} trajet{filteredTrips.length > 1 ? 's' : ''} trouvé
-            {filteredTrips.length > 1 ? 's' : ''}
-          </Text>
-          {filteredTrips.map(trip => (
-            <TripCard key={trip.id} trip={trip} onPress={() => handleTripPress(trip.id)} />
-          ))}
+          <View style={styles.inputGroup}>
+            <View style={styles.inputLabelContainer}>
+              <IconSymbol name="location.fill" size={IconSizes.sm} color={Colors.secondary.main} />
+              <Text style={[styles.label, { color: colors.text }]}>Destination</Text>
+            </View>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  borderColor: colors.border,
+                  color: colors.text,
+                  backgroundColor: colors.background,
+                },
+              ]}
+              placeholder="Ex: Thiès"
+              placeholderTextColor={colors.textSecondary}
+              value={destination}
+              onChangeText={setDestination}
+            />
+          </View>
+
+          <View style={styles.buttonGroup}>
+            <TouchableOpacity
+              style={styles.searchButton}
+              onPress={() => handleSearch()}
+              activeOpacity={0.7}
+              accessibilityLabel="Rechercher des trajets"
+              accessibilityRole="button"
+            >
+              <Text style={styles.searchButtonText}>Rechercher</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.resetButton,
+                { backgroundColor: colorScheme === 'dark' ? Colors.gray[700] : Colors.gray[200] },
+              ]}
+              onPress={handleReset}
+              activeOpacity={0.7}
+              accessibilityLabel="Réinitialiser la recherche"
+              accessibilityRole="button"
+            >
+              <Text
+                style={[
+                  styles.resetButtonText,
+                  { color: colorScheme === 'dark' ? Colors.gray[300] : Colors.gray[700] },
+                ]}
+              >
+                Réinitialiser
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      ) : (
-        <View style={styles.emptyState}>
-          <IconSymbol name="car" size={IconSizes['2xl']} color={colors.textSecondary} />
-          <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
-            {allTrips.length === 0
-              ? 'Aucun trajet disponible pour le moment'
-              : 'Aucun trajet ne correspond à votre recherche'}
-          </Text>
-        </View>
-      )}
-    </ScrollView>
+
+        {/* Liste des trajets */}
+        {filteredTrips.length > 0 ? (
+          <View style={styles.tripsSection}>
+            <Text style={[styles.resultsCount, { color: colors.textSecondary }]}>
+              {filteredTrips.length} trajet{filteredTrips.length > 1 ? 's' : ''} trouvé
+              {filteredTrips.length > 1 ? 's' : ''}
+            </Text>
+            {filteredTrips.map(trip => (
+              <TripCard key={trip.id} trip={trip} onPress={() => handleTripPress(trip.id)} />
+            ))}
+          </View>
+        ) : (
+          <View style={styles.emptyState}>
+            <IconSymbol name="car" size={IconSizes['2xl']} color={colors.textSecondary} />
+            <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
+              {allTrips.length === 0
+                ? 'Aucun trajet disponible pour le moment'
+                : 'Aucun trajet ne correspond à votre recherche'}
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+  },
+
   container: {
     flex: 1,
   },
@@ -293,11 +313,13 @@ const styles = StyleSheet.create({
   },
 
   input: {
-    borderWidth: 1,
+    borderWidth: BorderWidth.thin,
     borderRadius: BorderRadius.lg,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     fontSize: Typography.sizes.base,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.base,
+    minHeight: TouchTargets.minimum,
   },
 
   buttonGroup: {
@@ -312,6 +334,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary.main,
     borderRadius: BorderRadius.lg,
     alignItems: 'center',
+    minHeight: TouchTargets.minimum,
   },
 
   searchButtonText: {
@@ -325,6 +348,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
     borderRadius: BorderRadius.lg,
     alignItems: 'center',
+    minHeight: TouchTargets.minimum,
   },
 
   resetButtonText: {

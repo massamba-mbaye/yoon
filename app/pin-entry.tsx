@@ -1,5 +1,14 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  BorderRadius,
+  BorderWidth,
+  Colors,
+  IconSizes,
+  Shadows,
+  Spacing,
+  TouchTargets,
+  Typography,
+} from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthService } from '@/services/authService';
 import { useRouter } from 'expo-router';
@@ -13,6 +22,7 @@ import {
   Vibration,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function PinEntryScreen() {
   const colorScheme = useColorScheme();
@@ -94,7 +104,10 @@ export default function PinEntryScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}>
+    <SafeAreaView
+      edges={['top']}
+      style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}
+    >
       {/* Header */}
       <View style={styles.header}>
         <View
@@ -141,6 +154,8 @@ export default function PinEntryScreen() {
               style={[styles.key, { backgroundColor: colors.card }]}
               onPress={() => handleNumberPress(num)}
               activeOpacity={0.7}
+              accessibilityLabel={`Chiffre ${num}`}
+              accessibilityRole="button"
             >
               <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
             </TouchableOpacity>
@@ -154,6 +169,8 @@ export default function PinEntryScreen() {
               style={[styles.key, { backgroundColor: colors.card }]}
               onPress={() => handleNumberPress(num)}
               activeOpacity={0.7}
+              accessibilityLabel={`Chiffre ${num}`}
+              accessibilityRole="button"
             >
               <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
             </TouchableOpacity>
@@ -167,6 +184,8 @@ export default function PinEntryScreen() {
               style={[styles.key, { backgroundColor: colors.card }]}
               onPress={() => handleNumberPress(num)}
               activeOpacity={0.7}
+              accessibilityLabel={`Chiffre ${num}`}
+              accessibilityRole="button"
             >
               <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
             </TouchableOpacity>
@@ -180,6 +199,8 @@ export default function PinEntryScreen() {
               style={[styles.key, { backgroundColor: colors.card }]}
               onPress={handleBiometricLogin}
               activeOpacity={0.7}
+              accessibilityLabel="Connexion biométrique"
+              accessibilityRole="button"
             >
               <IconSymbol name="faceid" size={IconSizes.lg} color={Colors.primary.main} />
             </TouchableOpacity>
@@ -191,6 +212,8 @@ export default function PinEntryScreen() {
             style={[styles.key, { backgroundColor: colors.card }]}
             onPress={() => handleNumberPress('0')}
             activeOpacity={0.7}
+            accessibilityLabel="Chiffre 0"
+            accessibilityRole="button"
           >
             <Text style={[styles.keyText, { color: colors.text }]}>0</Text>
           </TouchableOpacity>
@@ -199,6 +222,8 @@ export default function PinEntryScreen() {
             style={[styles.key, { backgroundColor: colors.card }]}
             onPress={handleDelete}
             activeOpacity={0.7}
+            accessibilityLabel="Effacer"
+            accessibilityRole="button"
           >
             <IconSymbol name="delete.left" size={IconSizes.lg} color={colors.icon} />
           </TouchableOpacity>
@@ -206,10 +231,16 @@ export default function PinEntryScreen() {
       </View>
 
       {/* Forgot PIN */}
-      <TouchableOpacity style={styles.forgotButton} onPress={handleForgotPin} activeOpacity={0.7}>
+      <TouchableOpacity
+        style={styles.forgotButton}
+        onPress={handleForgotPin}
+        activeOpacity={0.7}
+        accessibilityLabel="PIN oublié ?"
+        accessibilityRole="button"
+      >
         <Text style={styles.forgotText}>PIN oublié ?</Text>
       </TouchableOpacity>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -259,7 +290,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: BorderRadius.full,
-    borderWidth: 1,
+    borderWidth: BorderWidth.thin,
     backgroundColor: 'transparent',
   },
 
@@ -294,6 +325,7 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.full,
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: TouchTargets.minimum,
     ...Shadows.md,
   },
 
@@ -306,6 +338,7 @@ const styles = StyleSheet.create({
   forgotButton: {
     alignItems: 'center',
     paddingVertical: Spacing.md,
+    minHeight: TouchTargets.minimum,
   },
 
   forgotText: {

@@ -1,6 +1,15 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { auth, db } from '@/config/firebase';
-import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  BorderRadius,
+  BorderWidth,
+  Colors,
+  IconSizes,
+  Shadows,
+  Spacing,
+  TouchTargets,
+  Typography,
+} from '@/constants/theme';
 import { useColorScheme, useTheme } from '@/hooks/use-color-scheme';
 import { AuthService } from '@/services/authService';
 import { useRouter } from 'expo-router';
@@ -19,6 +28,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface UserData {
   name: string;
@@ -299,6 +309,8 @@ export default function ProfileScreen() {
             }
           }}
           activeOpacity={0.7}
+          accessibilityLabel="Réessayer de charger le profil"
+          accessibilityRole="button"
         >
           <Text style={styles.retryButtonText}>Réessayer</Text>
         </TouchableOpacity>
@@ -308,215 +320,250 @@ export default function ProfileScreen() {
 
   return (
     <>
-      <ScrollView
-        style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}
-        showsVerticalScrollIndicator={false}
+      <SafeAreaView
+        edges={['top']}
+        style={[styles.safeArea, { backgroundColor: colors.backgroundSecondary }]}
       >
-        {/* Header avec gradient */}
-        <View style={[styles.headerGradient, { backgroundColor: colors.tint }]}>
-          <View style={styles.headerContent}>
-            <View style={styles.avatarContainer}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {userData.name?.charAt(0).toUpperCase() || 'U'}
+        <ScrollView
+          style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Header avec gradient */}
+          <View style={[styles.headerGradient, { backgroundColor: colors.tint }]}>
+            <View style={styles.headerContent}>
+              <View style={styles.avatarContainer}>
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>
+                    {userData.name?.charAt(0).toUpperCase() || 'U'}
+                  </Text>
+                </View>
+                {userData.verified && (
+                  <View style={styles.verifiedBadge}>
+                    <IconSymbol
+                      name="checkmark.seal.fill"
+                      size={IconSizes.md}
+                      color={Colors.secondary.main}
+                    />
+                  </View>
+                )}
+              </View>
+
+              <Text style={[styles.name, { color: colors.background }]}>{userData.name}</Text>
+              <Text style={[styles.email, { color: colors.background }]}>{userData.email}</Text>
+            </View>
+          </View>
+
+          {/* Statistiques */}
+          <View style={styles.statsSection}>
+            <View style={[styles.statsCard, { backgroundColor: colors.card }]}>
+              <View style={styles.statItem}>
+                <View style={styles.statIconContainer}>
+                  <IconSymbol name="star.fill" size={IconSizes.lg} color={Colors.accent.orange} />
+                </View>
+                <Text style={[styles.statNumber, { color: colors.text }]}>
+                  {userData.rating > 0 ? userData.rating.toFixed(1) : '—'}
+                </Text>
+                <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+                  Note moyenne
                 </Text>
               </View>
-              {userData.verified && (
-                <View style={styles.verifiedBadge}>
+
+              <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+
+              <View style={styles.statItem}>
+                <View style={styles.statIconContainer}>
+                  <IconSymbol name="car.fill" size={IconSizes.lg} color={Colors.primary.main} />
+                </View>
+                <Text style={[styles.statNumber, { color: colors.text }]}>
+                  {userData.tripsCount}
+                </Text>
+                <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+                  Trajet{userData.tripsCount > 1 ? 's' : ''} réalisé
+                  {userData.tripsCount > 1 ? 's' : ''}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* Informations personnelles */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Informations personnelles
+            </Text>
+
+            <View style={[styles.infoCard, { backgroundColor: colors.card }]}>
+              <View style={styles.infoRow}>
+                <View style={styles.infoIconContainer}>
                   <IconSymbol
-                    name="checkmark.seal.fill"
+                    name="envelope.fill"
+                    size={IconSizes.sm}
+                    color={Colors.primary.main}
+                  />
+                </View>
+                <View style={styles.infoContent}>
+                  <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Email</Text>
+                  <Text style={[styles.infoValue, { color: colors.text }]}>{userData.email}</Text>
+                </View>
+              </View>
+
+              <View style={[styles.infoDivider, { backgroundColor: colors.border }]} />
+
+              <View style={styles.infoRow}>
+                <View style={styles.infoIconContainer}>
+                  <IconSymbol name="phone.fill" size={IconSizes.sm} color={Colors.secondary.main} />
+                </View>
+                <View style={styles.infoContent}>
+                  <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Téléphone</Text>
+                  <Text style={[styles.infoValue, { color: colors.text }]}>{userData.phone}</Text>
+                </View>
+              </View>
+            </View>
+          </View>
+
+          {/* Actions rapides */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Mes activités</Text>
+
+            <View style={[styles.actionsCard, { backgroundColor: colors.card }]}>
+              <TouchableOpacity
+                style={styles.actionButton}
+                onPress={() => router.push('/my-trips')}
+                activeOpacity={0.7}
+                accessibilityLabel="Mes trajets publiés"
+                accessibilityRole="button"
+              >
+                <View style={styles.actionIconContainer}>
+                  <IconSymbol name="car.fill" size={IconSizes.md} color={Colors.primary.main} />
+                </View>
+                <View style={styles.actionContent}>
+                  <Text style={[styles.actionTitle, { color: colors.text }]}>
+                    Mes trajets publiés
+                  </Text>
+                  <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>
+                    Gérer mes offres de covoiturage
+                  </Text>
+                </View>
+                <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.icon} />
+              </TouchableOpacity>
+
+              <View style={[styles.actionDivider, { backgroundColor: colors.border }]} />
+
+              <TouchableOpacity
+                style={styles.actionButton}
+                onPress={() => router.push('/my-bookings')}
+                activeOpacity={0.7}
+                accessibilityLabel="Mes réservations"
+                accessibilityRole="button"
+              >
+                <View style={styles.actionIconContainer}>
+                  <IconSymbol
+                    name="ticket.fill"
                     size={IconSizes.md}
                     color={Colors.secondary.main}
                   />
                 </View>
-              )}
-            </View>
-
-            <Text style={[styles.name, { color: colors.background }]}>{userData.name}</Text>
-            <Text style={[styles.email, { color: colors.background }]}>{userData.email}</Text>
-          </View>
-        </View>
-
-        {/* Statistiques */}
-        <View style={styles.statsSection}>
-          <View style={[styles.statsCard, { backgroundColor: colors.card }]}>
-            <View style={styles.statItem}>
-              <View style={styles.statIconContainer}>
-                <IconSymbol name="star.fill" size={IconSizes.lg} color={Colors.accent.orange} />
-              </View>
-              <Text style={[styles.statNumber, { color: colors.text }]}>
-                {userData.rating > 0 ? userData.rating.toFixed(1) : '—'}
-              </Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Note moyenne</Text>
-            </View>
-
-            <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-
-            <View style={styles.statItem}>
-              <View style={styles.statIconContainer}>
-                <IconSymbol name="car.fill" size={IconSizes.lg} color={Colors.primary.main} />
-              </View>
-              <Text style={[styles.statNumber, { color: colors.text }]}>{userData.tripsCount}</Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                Trajet{userData.tripsCount > 1 ? 's' : ''} réalisé
-                {userData.tripsCount > 1 ? 's' : ''}
-              </Text>
+                <View style={styles.actionContent}>
+                  <Text style={[styles.actionTitle, { color: colors.text }]}>Mes réservations</Text>
+                  <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>
+                    Consulter mes voyages réservés
+                  </Text>
+                </View>
+                <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.icon} />
+              </TouchableOpacity>
             </View>
           </View>
-        </View>
 
-        {/* Informations personnelles */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Informations personnelles
-          </Text>
+          {/* Paramètres */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Paramètres</Text>
 
-          <View style={[styles.infoCard, { backgroundColor: colors.card }]}>
-            <View style={styles.infoRow}>
-              <View style={styles.infoIconContainer}>
-                <IconSymbol name="envelope.fill" size={IconSizes.sm} color={Colors.primary.main} />
-              </View>
-              <View style={styles.infoContent}>
-                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Email</Text>
-                <Text style={[styles.infoValue, { color: colors.text }]}>{userData.email}</Text>
-              </View>
+            <View style={[styles.settingsCard, { backgroundColor: colors.card }]}>
+              <TouchableOpacity
+                style={styles.settingButton}
+                onPress={handleEditProfile}
+                activeOpacity={0.7}
+                accessibilityLabel="Modifier le profil"
+                accessibilityRole="button"
+              >
+                <View style={styles.settingIconContainer}>
+                  <IconSymbol name="pencil" size={IconSizes.sm} color={colors.icon} />
+                </View>
+                <Text style={[styles.settingText, { color: colors.text }]}>Modifier le profil</Text>
+                <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.icon} />
+              </TouchableOpacity>
+
+              <View style={[styles.settingDivider, { backgroundColor: colors.border }]} />
+
+              <TouchableOpacity
+                style={styles.settingButton}
+                onPress={() => setNotificationsModalVisible(true)}
+                activeOpacity={0.7}
+                accessibilityLabel="Paramètres de notifications"
+                accessibilityRole="button"
+              >
+                <View style={styles.settingIconContainer}>
+                  <IconSymbol name="bell.fill" size={IconSizes.sm} color={colors.icon} />
+                </View>
+                <Text style={[styles.settingText, { color: colors.text }]}>Notifications</Text>
+                <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.icon} />
+              </TouchableOpacity>
+
+              <View style={[styles.settingDivider, { backgroundColor: colors.border }]} />
+
+              <TouchableOpacity
+                style={styles.settingButton}
+                onPress={() => setPrivacyModalVisible(true)}
+                activeOpacity={0.7}
+                accessibilityLabel="Paramètres de confidentialité"
+                accessibilityRole="button"
+              >
+                <View style={styles.settingIconContainer}>
+                  <IconSymbol name="shield.fill" size={IconSizes.sm} color={colors.icon} />
+                </View>
+                <Text style={[styles.settingText, { color: colors.text }]}>Confidentialité</Text>
+                <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.icon} />
+              </TouchableOpacity>
+
+              <View style={[styles.settingDivider, { backgroundColor: colors.border }]} />
+
+              <TouchableOpacity
+                style={styles.settingButton}
+                onPress={() => setThemeModalVisible(true)}
+                activeOpacity={0.7}
+                accessibilityLabel="Paramètres d'apparence"
+                accessibilityRole="button"
+              >
+                <View style={styles.settingIconContainer}>
+                  <IconSymbol
+                    name={colorScheme === 'dark' ? 'moon.fill' : 'sun.max.fill'}
+                    size={IconSizes.sm}
+                    color={colors.icon}
+                  />
+                </View>
+                <Text style={[styles.settingText, { color: colors.text }]}>Apparence</Text>
+                <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.icon} />
+              </TouchableOpacity>
             </View>
-
-            <View style={[styles.infoDivider, { backgroundColor: colors.border }]} />
-
-            <View style={styles.infoRow}>
-              <View style={styles.infoIconContainer}>
-                <IconSymbol name="phone.fill" size={IconSizes.sm} color={Colors.secondary.main} />
-              </View>
-              <View style={styles.infoContent}>
-                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Téléphone</Text>
-                <Text style={[styles.infoValue, { color: colors.text }]}>{userData.phone}</Text>
-              </View>
-            </View>
           </View>
-        </View>
 
-        {/* Actions rapides */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Mes activités</Text>
-
-          <View style={[styles.actionsCard, { backgroundColor: colors.card }]}>
+          {/* Bouton de déconnexion */}
+          <View style={styles.section}>
             <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => router.push('/my-trips')}
+              style={styles.logoutButton}
+              onPress={handleLogout}
               activeOpacity={0.7}
+              accessibilityLabel="Se déconnecter"
+              accessibilityRole="button"
             >
-              <View style={styles.actionIconContainer}>
-                <IconSymbol name="car.fill" size={IconSizes.md} color={Colors.primary.main} />
-              </View>
-              <View style={styles.actionContent}>
-                <Text style={[styles.actionTitle, { color: colors.text }]}>
-                  Mes trajets publiés
-                </Text>
-                <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>
-                  Gérer mes offres de covoiturage
-                </Text>
-              </View>
-              <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.icon} />
-            </TouchableOpacity>
-
-            <View style={[styles.actionDivider, { backgroundColor: colors.border }]} />
-
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => router.push('/my-bookings')}
-              activeOpacity={0.7}
-            >
-              <View style={styles.actionIconContainer}>
-                <IconSymbol name="ticket.fill" size={IconSizes.md} color={Colors.secondary.main} />
-              </View>
-              <View style={styles.actionContent}>
-                <Text style={[styles.actionTitle, { color: colors.text }]}>Mes réservations</Text>
-                <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>
-                  Consulter mes voyages réservés
-                </Text>
-              </View>
-              <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.icon} />
+              <IconSymbol name="arrow.right.square.fill" size={IconSizes.md} color={Colors.error} />
+              <Text style={styles.logoutText}>Se déconnecter</Text>
             </TouchableOpacity>
           </View>
-        </View>
 
-        {/* Paramètres */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Paramètres</Text>
-
-          <View style={[styles.settingsCard, { backgroundColor: colors.card }]}>
-            <TouchableOpacity
-              style={styles.settingButton}
-              onPress={handleEditProfile}
-              activeOpacity={0.7}
-            >
-              <View style={styles.settingIconContainer}>
-                <IconSymbol name="pencil" size={IconSizes.sm} color={colors.icon} />
-              </View>
-              <Text style={[styles.settingText, { color: colors.text }]}>Modifier le profil</Text>
-              <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.icon} />
-            </TouchableOpacity>
-
-            <View style={[styles.settingDivider, { backgroundColor: colors.border }]} />
-
-            <TouchableOpacity
-              style={styles.settingButton}
-              onPress={() => setNotificationsModalVisible(true)}
-              activeOpacity={0.7}
-            >
-              <View style={styles.settingIconContainer}>
-                <IconSymbol name="bell.fill" size={IconSizes.sm} color={colors.icon} />
-              </View>
-              <Text style={[styles.settingText, { color: colors.text }]}>Notifications</Text>
-              <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.icon} />
-            </TouchableOpacity>
-
-            <View style={[styles.settingDivider, { backgroundColor: colors.border }]} />
-
-            <TouchableOpacity
-              style={styles.settingButton}
-              onPress={() => setPrivacyModalVisible(true)}
-              activeOpacity={0.7}
-            >
-              <View style={styles.settingIconContainer}>
-                <IconSymbol name="shield.fill" size={IconSizes.sm} color={colors.icon} />
-              </View>
-              <Text style={[styles.settingText, { color: colors.text }]}>Confidentialité</Text>
-              <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.icon} />
-            </TouchableOpacity>
-
-            <View style={[styles.settingDivider, { backgroundColor: colors.border }]} />
-
-            <TouchableOpacity
-              style={styles.settingButton}
-              onPress={() => setThemeModalVisible(true)}
-              activeOpacity={0.7}
-            >
-              <View style={styles.settingIconContainer}>
-                <IconSymbol
-                  name={colorScheme === 'dark' ? 'moon.fill' : 'sun.max.fill'}
-                  size={IconSizes.sm}
-                  color={colors.icon}
-                />
-              </View>
-              <Text style={[styles.settingText, { color: colors.text }]}>Apparence</Text>
-              <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.icon} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Bouton de déconnexion */}
-        <View style={styles.section}>
-          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.7}>
-            <IconSymbol name="arrow.right.square.fill" size={IconSizes.md} color={Colors.error} />
-            <Text style={styles.logoutText}>Se déconnecter</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Espace en bas */}
-        <View style={styles.bottomSpacer} />
-      </ScrollView>
+          {/* Espace en bas */}
+          <View style={styles.bottomSpacer} />
+        </ScrollView>
+      </SafeAreaView>
 
       {/* Edit Profile Modal */}
       <Modal
@@ -941,6 +988,10 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+  },
+
   container: {
     flex: 1,
   },
@@ -1009,7 +1060,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary.light,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 4,
+    borderWidth: BorderWidth.thick,
     borderColor: '#FFFFFF',
     ...Shadows.xl,
   },
@@ -1149,6 +1200,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: Spacing.md,
+    minHeight: TouchTargets.minimum,
   },
 
   actionIconContainer: {
@@ -1190,6 +1242,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: Spacing.md,
+    minHeight: TouchTargets.minimum,
   },
 
   settingIconContainer: {
@@ -1219,9 +1272,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: Spacing.md + 2,
     borderRadius: BorderRadius.xl,
-    borderWidth: 1,
+    borderWidth: BorderWidth.thin,
     borderColor: Colors.error,
     gap: Spacing.sm,
+    minHeight: TouchTargets.minimum,
   },
 
   logoutText: {
@@ -1254,7 +1308,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
-    borderBottomWidth: 1,
+    borderBottomWidth: BorderWidth.thin,
   },
 
   modalTitle: {
@@ -1282,11 +1336,13 @@ const styles = StyleSheet.create({
   },
 
   modalInput: {
-    borderWidth: 1,
+    borderWidth: BorderWidth.thin,
     borderRadius: BorderRadius.lg,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     fontSize: Typography.sizes.base,
+    lineHeight: Typography.lineHeights.normal * Typography.sizes.base,
+    minHeight: TouchTargets.minimum,
   },
 
   modalFooter: {
@@ -1294,15 +1350,16 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
-    borderTopWidth: 1,
+    borderTopWidth: BorderWidth.thin,
   },
 
   modalCancelButton: {
     flex: 1,
     paddingVertical: Spacing.md,
     borderRadius: BorderRadius.lg,
-    borderWidth: 1,
+    borderWidth: BorderWidth.thin,
     alignItems: 'center',
+    minHeight: TouchTargets.minimum,
   },
 
   modalCancelButtonText: {
@@ -1316,6 +1373,7 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.lg,
     backgroundColor: Colors.primary.main,
     alignItems: 'center',
+    minHeight: TouchTargets.minimum,
   },
 
   modalSaveButtonText: {
@@ -1329,7 +1387,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: Spacing.md,
-    borderBottomWidth: 1,
+    borderBottomWidth: BorderWidth.thin,
+    minHeight: TouchTargets.minimum,
   },
 
   notificationLabel: {
@@ -1361,9 +1420,10 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.sm,
-    borderWidth: 1,
+    borderWidth: BorderWidth.thin,
     borderRadius: BorderRadius.lg,
     alignItems: 'center',
+    minHeight: TouchTargets.minimum,
   },
 
   privacyOptionActive: {
@@ -1385,7 +1445,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: Spacing.md,
-    borderBottomWidth: 1,
+    borderBottomWidth: BorderWidth.thin,
+    minHeight: TouchTargets.minimum,
   },
 
   // Theme Modal Styles
@@ -1405,7 +1466,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: Spacing.md,
     borderRadius: BorderRadius.xl,
-    borderWidth: 2,
+    borderWidth: BorderWidth.medium,
+    minHeight: TouchTargets.minimum,
   },
 
   themeOptionActive: {
