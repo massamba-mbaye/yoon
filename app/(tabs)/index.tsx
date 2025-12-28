@@ -1,3 +1,4 @@
+import { LocationAutocompleteInput } from '@/components/LocationAutocompleteInput';
 import { TripCard } from '@/components/TripCard';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { db } from '@/config/firebase';
@@ -11,17 +12,22 @@ import {
   TouchTargets,
   Typography,
 } from '@/constants/theme';
+import { calculateCarpoolingPrice } from '@/data/carpoolingPricing';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import {
+  calculateRoadDistance,
+  checkRouteCompatibility,
+  LocationData,
+} from '@/services/locationService';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -31,6 +37,8 @@ interface Trip {
   id: string;
   departure: string;
   destination: string;
+  departureLocation?: LocationData; // NEW: Required for route matching
+  destinationLocation?: LocationData; // NEW: Required for route matching
   date: string;
   time: string;
   price: number;
@@ -40,15 +48,30 @@ interface Trip {
   driverTripsCount: number;
 }
 
+interface SearchSummary {
+  distance: number | null;
+  price: number | null;
+  tripsCount: number;
+}
+
 export default function SearchScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
   const router = useRouter();
   const [departure, setDeparture] = useState('');
   const [destination, setDestination] = useState('');
+  // Store full location data with coordinates for route-based matching
+  const [departureLocation, setDepartureLocation] = useState<LocationData | null>(null);
+  const [destinationLocation, setDestinationLocation] = useState<LocationData | null>(null);
   const [allTrips, setAllTrips] = useState<Trip[]>([]);
   const [filteredTrips, setFilteredTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // NEW: Search state management
+  const [searchPerformed, setSearchPerformed] = useState(false);
+  const [searchSummary, setSearchSummary] = useState<SearchSummary | null>(null);
+  const [compatibilityMap, setCompatibilityMap] = useState<Map<string, number>>(new Map());
+  const [searching, setSearching] = useState(false);
 
   const loadTrips = useCallback(async (): Promise<void> => {
     try {
@@ -77,7 +100,7 @@ export default function SearchScreen() {
       });
 
       setAllTrips(tripsData);
-      setFilteredTrips(tripsData);
+      // Don't set filteredTrips here - trips hidden by default
     } catch (error) {
       console.error('Erreur lors du chargement des trajets:', error);
       Alert.alert('Erreur', 'Impossible de charger les trajets. Veuillez réessayer.');
@@ -92,28 +115,113 @@ export default function SearchScreen() {
     }, [loadTrips])
   );
 
-  const handleSearch = (trips: Trip[] = allTrips): void => {
-    let filtered = trips;
-
-    if (departure.trim() !== '') {
-      filtered = filtered.filter(trip =>
-        trip.departure.toLowerCase().includes(departure.toLowerCase())
-      );
+  // NEW: Route-based search with auto-trigger
+  const performSearch = useCallback(async (): Promise<void> => {
+    if (!departureLocation || !destinationLocation) {
+      return;
     }
 
-    if (destination.trim() !== '') {
-      filtered = filtered.filter(trip =>
-        trip.destination.toLowerCase().includes(destination.toLowerCase())
-      );
-    }
+    setSearching(true);
 
-    setFilteredTrips(filtered);
-  };
+    try {
+      // 1. Calculate distance between departure and destination
+      const distance = await calculateRoadDistance(
+        departureLocation.latitude,
+        departureLocation.longitude,
+        destinationLocation.latitude,
+        destinationLocation.longitude
+      );
+
+      // 2. Calculate estimated price
+      const price = distance ? calculateCarpoolingPrice(distance) : null;
+
+      // 3. Check route compatibility for each trip
+      const compatible: Trip[] = [];
+      const distanceMap = new Map<string, number>();
+
+      for (const trip of allTrips) {
+        // Skip trips without location data (fallback to text matching for old trips)
+        if (!trip.departureLocation || !trip.destinationLocation) {
+          // Fallback: text-based matching for trips without coordinates
+          const departureMatch = trip.departure.toLowerCase().includes(departure.toLowerCase());
+          const destinationMatch = trip.destination
+            .toLowerCase()
+            .includes(destination.toLowerCase());
+
+          if (departureMatch && destinationMatch) {
+            compatible.push(trip);
+          }
+          continue;
+        }
+
+        // Route-based matching for trips with location data
+        const result = await checkRouteCompatibility(
+          {
+            lat: trip.departureLocation.latitude,
+            lng: trip.departureLocation.longitude,
+          },
+          {
+            lat: trip.destinationLocation.latitude,
+            lng: trip.destinationLocation.longitude,
+          },
+          {
+            lat: destinationLocation.latitude,
+            lng: destinationLocation.longitude,
+          },
+          15 // 15 km tolerance
+        );
+
+        if (result?.compatible) {
+          compatible.push(trip);
+          distanceMap.set(trip.id, result.distanceFromRoute);
+        }
+      }
+
+      // 4. Update state
+      setFilteredTrips(compatible);
+      setCompatibilityMap(distanceMap);
+      setSearchSummary({
+        distance,
+        price,
+        tripsCount: compatible.length,
+      });
+      setSearchPerformed(true);
+    } catch (error) {
+      console.error('Erreur lors de la recherche:', error);
+      Alert.alert('Erreur', 'Impossible de rechercher les trajets. Veuillez réessayer.');
+    } finally {
+      setSearching(false);
+    }
+  }, [departureLocation, destinationLocation, allTrips, departure, destination]);
+
+  // Auto-search when both locations are selected
+  useEffect(() => {
+    if (departureLocation && destinationLocation) {
+      void performSearch();
+    }
+  }, [departureLocation, destinationLocation, performSearch]);
 
   const handleReset = (): void => {
     setDeparture('');
     setDestination('');
-    setFilteredTrips(allTrips);
+    setDepartureLocation(null);
+    setDestinationLocation(null);
+    setFilteredTrips([]);
+    setSearchPerformed(false);
+    setSearchSummary(null);
+    setCompatibilityMap(new Map());
+  };
+
+  const handleDepartureSelect = (location: LocationData): void => {
+    setDeparture(location.shortName);
+    setDepartureLocation(location);
+    console.log('Départ sélectionné:', location);
+  };
+
+  const handleDestinationSelect = (location: LocationData): void => {
+    setDestination(location.shortName);
+    setDestinationLocation(location);
+    console.log('Destination sélectionnée:', location);
   };
 
   const handleTripPress = (tripId: string): void => {
@@ -151,58 +259,32 @@ export default function SearchScreen() {
 
         {/* Formulaire de recherche */}
         <View style={[styles.searchCard, { backgroundColor: colors.card }]}>
-          <View style={styles.inputGroup}>
-            <View style={styles.inputLabelContainer}>
-              <IconSymbol name="location.fill" size={IconSizes.sm} color={colors.tint} />
-              <Text style={[styles.label, { color: colors.text }]}>Départ</Text>
-            </View>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  borderColor: colors.border,
-                  color: colors.text,
-                  backgroundColor: colors.background,
-                },
-              ]}
-              placeholder="Ex: Dakar"
-              placeholderTextColor={colors.textSecondary}
+          <View style={styles.autocompleteWrapper1}>
+            <LocationAutocompleteInput
+              label="Départ"
+              placeholder="D'où partez-vous ? (Ex: Dakar)"
               value={departure}
-              onChangeText={setDeparture}
+              onLocationSelect={handleDepartureSelect}
+              iconName="location.fill"
+              iconColor={colors.tint}
+              autoFocus={false}
+              showCurrentLocation={true}
             />
           </View>
 
-          <View style={styles.inputGroup}>
-            <View style={styles.inputLabelContainer}>
-              <IconSymbol name="location.fill" size={IconSizes.sm} color={Colors.secondary.main} />
-              <Text style={[styles.label, { color: colors.text }]}>Destination</Text>
-            </View>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  borderColor: colors.border,
-                  color: colors.text,
-                  backgroundColor: colors.background,
-                },
-              ]}
-              placeholder="Ex: Thiès"
-              placeholderTextColor={colors.textSecondary}
+          <View style={styles.autocompleteWrapper2}>
+            <LocationAutocompleteInput
+              label="Destination"
+              placeholder="Où allez-vous ? (Ex: Thiès)"
               value={destination}
-              onChangeText={setDestination}
+              onLocationSelect={handleDestinationSelect}
+              iconName="location.fill"
+              iconColor={Colors.secondary.main}
+              showCurrentLocation={false}
             />
           </View>
 
-          <View style={styles.buttonGroup}>
-            <TouchableOpacity
-              style={styles.searchButton}
-              onPress={() => handleSearch()}
-              activeOpacity={0.7}
-              accessibilityLabel="Rechercher des trajets"
-              accessibilityRole="button"
-            >
-              <Text style={styles.searchButtonText}>Rechercher</Text>
-            </TouchableOpacity>
+          {searchPerformed && (
             <TouchableOpacity
               style={[
                 styles.resetButton,
@@ -219,31 +301,139 @@ export default function SearchScreen() {
                   { color: colorScheme === 'dark' ? Colors.gray[300] : Colors.gray[700] },
                 ]}
               >
-                Réinitialiser
+                Nouvelle recherche
               </Text>
             </TouchableOpacity>
-          </View>
+          )}
         </View>
 
-        {/* Liste des trajets */}
-        {filteredTrips.length > 0 ? (
+        {/* Search Summary */}
+        {searchPerformed && searchSummary && (
+          <View style={[styles.summaryCard, { backgroundColor: colors.card }]}>
+            <View style={styles.summaryHeader}>
+              <IconSymbol name="paperplane.fill" size={IconSizes.md} color={colors.tint} />
+              <Text style={[styles.summaryTitle, { color: colors.text }]}>
+                Résumé de votre recherche
+              </Text>
+            </View>
+
+            <View style={styles.summaryContent}>
+              <View style={styles.summaryRow}>
+                <IconSymbol name="location.fill" size={IconSizes.sm} color={Colors.primary.main} />
+                <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>De:</Text>
+                <Text style={[styles.summaryValue, { color: colors.text }]}>{departure}</Text>
+              </View>
+
+              <View style={styles.summaryRow}>
+                <IconSymbol
+                  name="location.fill"
+                  size={IconSizes.sm}
+                  color={Colors.secondary.main}
+                />
+                <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>À:</Text>
+                <Text style={[styles.summaryValue, { color: colors.text }]}>{destination}</Text>
+              </View>
+
+              {searchSummary.distance && (
+                <View style={styles.summaryRow}>
+                  <IconSymbol name="arrow.right" size={IconSizes.sm} color={colors.icon} />
+                  <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>
+                    Distance:
+                  </Text>
+                  <Text style={[styles.summaryValue, { color: colors.text }]}>
+                    {searchSummary.distance} km
+                  </Text>
+                </View>
+              )}
+
+              {searchSummary.price && (
+                <View style={styles.summaryRow}>
+                  <IconSymbol name="ticket.fill" size={IconSizes.sm} color={colors.icon} />
+                  <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>
+                    Prix estimé:
+                  </Text>
+                  <Text style={[styles.summaryValue, { color: Colors.primary.main }]}>
+                    {searchSummary.price} FCFA
+                  </Text>
+                </View>
+              )}
+
+              <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
+
+              <View style={styles.summaryFooter}>
+                <IconSymbol name="car.fill" size={IconSizes.sm} color={colors.tint} />
+                <Text style={[styles.summaryTripsCount, { color: colors.text }]}>
+                  {searchSummary.tripsCount} trajet{searchSummary.tripsCount > 1 ? 's' : ''}{' '}
+                  disponible{searchSummary.tripsCount > 1 ? 's' : ''}
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* Loading state during search */}
+        {searching && (
+          <View style={styles.searchingContainer}>
+            <ActivityIndicator size="large" color={colors.tint} />
+            <Text style={[styles.searchingText, { color: colors.textSecondary }]}>
+              Recherche de trajets compatibles...
+            </Text>
+          </View>
+        )}
+
+        {/* Liste des trajets - only shown after search */}
+        {searchPerformed && !searching && filteredTrips.length > 0 && (
           <View style={styles.tripsSection}>
             <Text style={[styles.resultsCount, { color: colors.textSecondary }]}>
               {filteredTrips.length} trajet{filteredTrips.length > 1 ? 's' : ''} trouvé
               {filteredTrips.length > 1 ? 's' : ''}
             </Text>
             {filteredTrips.map(trip => (
-              <TripCard key={trip.id} trip={trip} onPress={() => handleTripPress(trip.id)} />
+              <TripCard
+                key={trip.id}
+                trip={trip}
+                onPress={() => handleTripPress(trip.id)}
+                dropOffDistance={compatibilityMap.get(trip.id)}
+              />
             ))}
           </View>
-        ) : (
-          <View style={styles.emptyState}>
-            <IconSymbol name="car" size={IconSizes['2xl']} color={colors.textSecondary} />
-            <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
-              {allTrips.length === 0
-                ? 'Aucun trajet disponible pour le moment'
-                : 'Aucun trajet ne correspond à votre recherche'}
+        )}
+
+        {/* No trips found message */}
+        {searchPerformed && !searching && filteredTrips.length === 0 && (
+          <View style={styles.noTripsContainer}>
+            <View
+              style={[
+                styles.noTripsIconContainer,
+                {
+                  backgroundColor: colorScheme === 'dark' ? Colors.gray[800] : Colors.gray[100],
+                },
+              ]}
+            >
+              <IconSymbol
+                name="exclamationmark.triangle"
+                size={IconSizes['2xl']}
+                color={Colors.accent.orange}
+              />
+            </View>
+            <Text style={[styles.noTripsTitle, { color: colors.text }]}>Aucun trajet trouvé</Text>
+            <Text style={[styles.noTripsMessage, { color: colors.textSecondary }]}>
+              Nous n&apos;avons pas trouvé de trajet correspondant à votre recherche.
             </Text>
+            <View style={styles.noTripsSuggestions}>
+              <Text style={[styles.noTripsSuggestionsTitle, { color: colors.text }]}>
+                Essayez de:
+              </Text>
+              <Text style={[styles.noTripsSuggestion, { color: colors.textSecondary }]}>
+                • Rechercher à une autre date
+              </Text>
+              <Text style={[styles.noTripsSuggestion, { color: colors.textSecondary }]}>
+                • Élargir votre zone de recherche
+              </Text>
+              <Text style={[styles.noTripsSuggestion, { color: colors.textSecondary }]}>
+                • Vérifier vos destinations
+              </Text>
+            </View>
           </View>
         )}
       </ScrollView>
@@ -293,7 +483,17 @@ const styles = StyleSheet.create({
     marginHorizontal: Spacing.lg,
     padding: Spacing.lg,
     borderRadius: BorderRadius.xl,
+    marginBottom: Spacing.xl, // Extra space for dropdown
+    zIndex: 100, // Ensure search card is above other content
     ...Shadows.md,
+  },
+
+  autocompleteWrapper1: {
+    zIndex: 20, // Higher z-index for first input (appears on top)
+  },
+
+  autocompleteWrapper2: {
+    zIndex: 10, // Lower z-index for second input
   },
 
   inputGroup: {
@@ -359,6 +559,7 @@ const styles = StyleSheet.create({
   tripsSection: {
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.lg,
+    zIndex: 1, // Lower z-index so dropdown appears above
   },
 
   resultsCount: {
@@ -379,5 +580,119 @@ const styles = StyleSheet.create({
     fontSize: Typography.sizes.base,
     textAlign: 'center',
     marginTop: Spacing.md,
+  },
+
+  // Search Summary Card
+  summaryCard: {
+    marginHorizontal: Spacing.lg,
+    padding: Spacing.lg,
+    borderRadius: BorderRadius.xl,
+    marginBottom: Spacing.lg,
+    ...Shadows.md,
+  },
+
+  summaryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing.md,
+    gap: Spacing.sm,
+  },
+
+  summaryTitle: {
+    fontSize: Typography.sizes.lg,
+    fontWeight: Typography.fontWeights.bold,
+  },
+
+  summaryContent: {
+    gap: Spacing.sm,
+  },
+
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+
+  summaryLabel: {
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.medium,
+  },
+
+  summaryValue: {
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.semibold,
+  },
+
+  summaryDivider: {
+    height: 1,
+    marginVertical: Spacing.sm,
+  },
+
+  summaryFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+
+  summaryTripsCount: {
+    fontSize: Typography.sizes.base,
+    fontWeight: Typography.fontWeights.bold,
+  },
+
+  // Searching state
+  searchingContainer: {
+    paddingVertical: Spacing['2xl'],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  searchingText: {
+    marginTop: Spacing.md,
+    fontSize: Typography.sizes.base,
+  },
+
+  // No trips found
+  noTripsContainer: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing['2xl'],
+    alignItems: 'center',
+  },
+
+  noTripsIconContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: BorderRadius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.lg,
+  },
+
+  noTripsTitle: {
+    fontSize: Typography.sizes.xl,
+    fontWeight: Typography.fontWeights.bold,
+    marginBottom: Spacing.sm,
+    textAlign: 'center',
+  },
+
+  noTripsMessage: {
+    fontSize: Typography.sizes.base,
+    textAlign: 'center',
+    marginBottom: Spacing.lg,
+  },
+
+  noTripsSuggestions: {
+    alignSelf: 'stretch',
+    marginTop: Spacing.md,
+  },
+
+  noTripsSuggestionsTitle: {
+    fontSize: Typography.sizes.base,
+    fontWeight: Typography.fontWeights.semibold,
+    marginBottom: Spacing.sm,
+  },
+
+  noTripsSuggestion: {
+    fontSize: Typography.sizes.sm,
+    marginBottom: Spacing.xs,
   },
 });

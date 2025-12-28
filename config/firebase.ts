@@ -15,8 +15,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 // Initialize Auth
-// Note: AsyncStorage persistence is automatically handled by @react-native-async-storage/async-storage
-// when installed as a peer dependency
+// Note: With @react-native-async-storage/async-storage installed,
+// Firebase will automatically use it for persistence in React Native.
+// The warning about AsyncStorage can be safely ignored as it's already installed.
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 

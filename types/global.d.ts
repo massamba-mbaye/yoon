@@ -22,6 +22,17 @@ export interface FirestoreUserData {
 }
 
 /**
+ * Location data with coordinates
+ */
+export interface LocationData {
+  address: string;
+  latitude: number;
+  longitude: number;
+  placeId?: string;
+  shortName?: string;
+}
+
+/**
  * Données de trajet dans Firestore
  */
 export interface FirestoreTripData {
@@ -31,6 +42,8 @@ export interface FirestoreTripData {
   driverTripsCount?: number;
   departure?: string;
   destination?: string;
+  departureLocation?: LocationData; // Geocoded departure with coordinates
+  destinationLocation?: LocationData; // Geocoded destination with coordinates
   date?: string;
   time?: string;
   price?: number;
@@ -83,6 +96,8 @@ export interface TripData {
   driverTripsCount: number;
   departure: string;
   destination: string;
+  departureLocation?: LocationData; // Geocoded departure with coordinates
+  destinationLocation?: LocationData; // Geocoded destination with coordinates
   date: string;
   time: string;
   price: number;
@@ -163,6 +178,8 @@ export function toTripData(id: string, data: FirestoreTripData | null): TripData
     driverTripsCount: data.driverTripsCount || 0,
     departure: data.departure || '',
     destination: data.destination || '',
+    departureLocation: data.departureLocation,
+    destinationLocation: data.destinationLocation,
     date: data.date || '',
     time: data.time || '',
     price: data.price || 0,
@@ -175,4 +192,4 @@ export function toTripData(id: string, data: FirestoreTripData | null): TripData
 
 // ===== EXPORTS =====
 export type { FirestoreUserData, FirestoreTripData, FirestoreBookingData };
-export type { UserData, TripData, BookingData };
+export type { UserData, TripData, BookingData, LocationData };

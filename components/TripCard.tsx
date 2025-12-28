@@ -27,9 +27,10 @@ interface Trip {
 interface TripCardProps {
   trip: Trip;
   onPress: () => void;
+  dropOffDistance?: number; // NEW: Distance from passenger destination to route (in km)
 }
 
-export function TripCard({ trip, onPress }: TripCardProps) {
+export function TripCard({ trip, onPress, dropOffDistance }: TripCardProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
 
@@ -120,6 +121,29 @@ export function TripCard({ trip, onPress }: TripCardProps) {
 
       {/* Séparateur */}
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+      {/* Drop-off distance warning (if applicable) */}
+      {dropOffDistance !== undefined && dropOffDistance > 0 && (
+        <>
+          <View
+            style={[
+              styles.dropOffWarning,
+              {
+                backgroundColor:
+                  colorScheme === 'dark'
+                    ? Colors.accent.orange + '20'
+                    : Colors.accent.orange + '15',
+              },
+            ]}
+          >
+            <IconSymbol name="info.circle.fill" size={IconSizes.sm} color={Colors.accent.orange} />
+            <Text style={[styles.dropOffText, { color: Colors.accent.orange }]}>
+              Dépôt possible à environ {dropOffDistance.toFixed(1)} km de votre destination
+            </Text>
+          </View>
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        </>
+      )}
 
       {/* Informations conducteur */}
       <View style={styles.footer}>
@@ -278,6 +302,22 @@ const styles = StyleSheet.create({
 
   noSeatsText: {
     color: Colors.error,
+  },
+
+  // Drop-off distance warning
+  dropOffWarning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
+  },
+
+  dropOffText: {
+    flex: 1,
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.medium,
   },
 
   // Footer conducteur

@@ -1,13 +1,40 @@
 import { Tabs } from 'expo-router';
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { notificationService } from '@/services/notificationService';
+import { auth } from '@/config/firebase';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Subscribe to unread notification count
+  useEffect(() => {
+    const user = auth.currentUser;
+    if (!user) {
+      setUnreadCount(0);
+      return;
+    }
+
+    // Subscribe to real-time unread count updates
+    const unsubscribe = notificationService.subscribeToUnreadCount(
+      user.uid,
+      count => {
+        setUnreadCount(count);
+      },
+      error => {
+        console.error('Error subscribing to unread count:', error);
+      }
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
 
   return (
     <Tabs
@@ -42,6 +69,7 @@ export default function TabLayout() {
         options={{
           title: 'Mes Trajets',
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="calendar" color={color} />,
+          tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
         }}
       />
 

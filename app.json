@@ -65,6 +65,13 @@
           "faceIDPermission": "Permettre à Yoon d'utiliser Face ID pour une connexion rapide et sécurisée"
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Yoon utilise votre position pour faciliter la recherche de trajets et définir votre point de départ.",
+          "locationWhenInUsePermission": "Yoon utilise votre position pour faciliter la recherche de trajets et définir votre point de départ."
+        }
+      ],
       "expo-web-browser"
     ],
     "experiments": {

@@ -1,12 +1,15 @@
+import { LocationAutocompleteInput } from '@/components/LocationAutocompleteInput';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { auth, db } from '@/config/firebase';
 import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { calculateRoadDistance, LocationData } from '@/services/locationService';
 import { FirestoreUserData } from '@/types/global';
+import { calculateCarpoolingPrice } from '@/data/carpoolingPricing';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
 import { addDoc, collection, doc, getDoc } from 'firebase/firestore';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -25,9 +28,13 @@ export default function PublishScreen() {
   const router = useRouter();
   const [departure, setDeparture] = useState('');
   const [destination, setDestination] = useState('');
+  const [departureLocation, setDepartureLocation] = useState<LocationData | null>(null);
+  const [destinationLocation, setDestinationLocation] = useState<LocationData | null>(null);
   const [date, setDate] = useState(new Date());
   const [time, setTime] = useState(new Date());
-  const [price, setPrice] = useState('');
+  const [calculatedDistance, setCalculatedDistance] = useState<number | null>(null);
+  const [calculatedPrice, setCalculatedPrice] = useState<number | null>(null);
+  const [calculating, setCalculating] = useState(false);
   const [seats, setSeats] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
@@ -62,19 +69,73 @@ export default function PublishScreen() {
     }
   };
 
+  const handleDepartureSelect = (location: LocationData): void => {
+    setDeparture(location.shortName);
+    setDepartureLocation(location);
+  };
+
+  const handleDestinationSelect = (location: LocationData): void => {
+    setDestination(location.shortName);
+    setDestinationLocation(location);
+  };
+
+  // Auto-calculate price when both locations are selected
+  useEffect(() => {
+    const calculatePrice = async (): Promise<void> => {
+      if (departureLocation && destinationLocation) {
+        setCalculating(true);
+        try {
+          const distance = await calculateRoadDistance(
+            departureLocation.latitude,
+            departureLocation.longitude,
+            destinationLocation.latitude,
+            destinationLocation.longitude
+          );
+
+          if (distance) {
+            const price = calculateCarpoolingPrice(distance);
+            setCalculatedDistance(distance);
+            setCalculatedPrice(price);
+          } else {
+            setCalculatedDistance(null);
+            setCalculatedPrice(null);
+          }
+        } catch (error) {
+          console.error('Error calculating price:', error);
+          setCalculatedDistance(null);
+          setCalculatedPrice(null);
+        } finally {
+          setCalculating(false);
+        }
+      } else {
+        setCalculatedDistance(null);
+        setCalculatedPrice(null);
+      }
+    };
+
+    void calculatePrice();
+  }, [departureLocation, destinationLocation]);
+
   const handlePublish = async (): Promise<void> => {
-    if (!departure || !destination || !price || !seats) {
+    if (!departure || !destination || !seats) {
       Alert.alert('Erreur', 'Veuillez remplir tous les champs');
       return;
     }
 
-    const priceNum = parseFloat(price);
-    const seatsNum = parseInt(seats, 10);
-
-    if (isNaN(priceNum) || priceNum <= 0) {
-      Alert.alert('Erreur', 'Le prix doit être un nombre valide');
+    if (!departureLocation || !destinationLocation) {
+      Alert.alert(
+        'Erreur',
+        "Veuillez sélectionner les villes de départ et d'arrivée dans la liste"
+      );
       return;
     }
+
+    if (!calculatedPrice) {
+      Alert.alert('Erreur', "Le prix n'a pas pu être calculé. Veuillez vérifier vos destinations.");
+      return;
+    }
+
+    const seatsNum = parseInt(seats, 10);
 
     if (isNaN(seatsNum) || seatsNum <= 0 || seatsNum > 8) {
       Alert.alert('Erreur', 'Le nombre de places doit être entre 1 et 8');
@@ -96,9 +157,24 @@ export default function PublishScreen() {
       await addDoc(collection(db, 'trips'), {
         departure: departure.trim(),
         destination: destination.trim(),
+        departureLocation: {
+          address: departureLocation.address,
+          latitude: departureLocation.latitude,
+          longitude: departureLocation.longitude,
+          placeId: departureLocation.placeId,
+          shortName: departureLocation.shortName,
+        },
+        destinationLocation: {
+          address: destinationLocation.address,
+          latitude: destinationLocation.latitude,
+          longitude: destinationLocation.longitude,
+          placeId: destinationLocation.placeId,
+          shortName: destinationLocation.shortName,
+        },
         date: formatDate(date),
         time: formatTime(time),
-        price: priceNum,
+        price: calculatedPrice,
+        distance: calculatedDistance,
         availableSeats: seatsNum,
         totalSeats: seatsNum,
         driverId: user.uid,
@@ -111,9 +187,12 @@ export default function PublishScreen() {
 
       setDeparture('');
       setDestination('');
+      setDepartureLocation(null);
+      setDestinationLocation(null);
       setDate(new Date());
       setTime(new Date());
-      setPrice('');
+      setCalculatedDistance(null);
+      setCalculatedPrice(null);
       setSeats('');
 
       Alert.alert('Succès', 'Votre trajet a été publié avec succès !', [
@@ -147,50 +226,28 @@ export default function PublishScreen() {
       {/* Formulaire */}
       <View style={[styles.form, { backgroundColor: colors.card }]}>
         {/* Départ */}
-        <View style={styles.inputGroup}>
-          <View style={styles.labelContainer}>
-            <IconSymbol name="location.fill" size={IconSizes.sm} color={colors.tint} />
-            <Text style={[styles.label, { color: colors.text }]}>Ville de départ</Text>
-            <Text style={styles.required}>*</Text>
-          </View>
-          <TextInput
-            style={[
-              styles.input,
-              {
-                borderColor: colors.border,
-                color: colors.text,
-                backgroundColor: colors.background,
-              },
-            ]}
+        <View style={[styles.inputGroup, styles.autocompleteWrapper1]}>
+          <LocationAutocompleteInput
+            label="Ville de départ *"
             placeholder="Ex: Dakar"
-            placeholderTextColor={colors.textSecondary}
             value={departure}
-            onChangeText={setDeparture}
-            editable={!loading}
+            onLocationSelect={handleDepartureSelect}
+            iconName="location.fill"
+            iconColor={colors.tint}
+            showCurrentLocation={true}
           />
         </View>
 
         {/* Destination */}
-        <View style={styles.inputGroup}>
-          <View style={styles.labelContainer}>
-            <IconSymbol name="location.fill" size={IconSizes.sm} color={Colors.secondary.main} />
-            <Text style={[styles.label, { color: colors.text }]}>Ville d&apos;arrivée</Text>
-            <Text style={styles.required}>*</Text>
-          </View>
-          <TextInput
-            style={[
-              styles.input,
-              {
-                borderColor: colors.border,
-                color: colors.text,
-                backgroundColor: colors.background,
-              },
-            ]}
+        <View style={[styles.inputGroup, styles.autocompleteWrapper2]}>
+          <LocationAutocompleteInput
+            label="Ville d'arrivée *"
             placeholder="Ex: Thiès"
-            placeholderTextColor={colors.textSecondary}
             value={destination}
-            onChangeText={setDestination}
-            editable={!loading}
+            onLocationSelect={handleDestinationSelect}
+            iconName="location.fill"
+            iconColor={Colors.secondary.main}
+            showCurrentLocation={false}
           />
         </View>
 
@@ -254,7 +311,7 @@ export default function PublishScreen() {
           )}
         </View>
 
-        {/* Prix */}
+        {/* Prix calculé automatiquement */}
         <View style={styles.inputGroup}>
           <View style={styles.labelContainer}>
             <Text
@@ -269,26 +326,60 @@ export default function PublishScreen() {
               CFA
             </Text>
             <Text style={[styles.label, { color: colors.text }]}>Prix par passager</Text>
-            <Text style={styles.required}>*</Text>
           </View>
-          <TextInput
-            style={[
-              styles.input,
-              {
-                borderColor: colors.border,
-                color: colors.text,
-                backgroundColor: colors.background,
-              },
-            ]}
-            placeholder="Ex: 2500"
-            placeholderTextColor={colors.textSecondary}
-            keyboardType="numeric"
-            value={price}
-            onChangeText={setPrice}
-            editable={!loading}
-          />
+
+          {calculating ? (
+            <View style={[styles.calculatingCard, { backgroundColor: colors.background }]}>
+              <ActivityIndicator size="small" color={colors.tint} />
+              <Text style={[styles.calculatingText, { color: colors.textSecondary }]}>
+                Calcul du prix en cours...
+              </Text>
+            </View>
+          ) : calculatedPrice ? (
+            <View
+              style={[
+                styles.priceCard,
+                {
+                  backgroundColor: Colors.primary.main + (colorScheme === 'dark' ? '20' : '10'),
+                  borderColor: Colors.primary.main + (colorScheme === 'dark' ? '40' : '30'),
+                },
+              ]}
+            >
+              <View style={styles.priceCardContent}>
+                <IconSymbol name="tag.fill" size={IconSizes.md} color={Colors.primary.main} />
+                <View style={styles.priceInfo}>
+                  <Text style={[styles.priceAmount, { color: colors.text }]}>
+                    {calculatedPrice.toLocaleString('fr-FR')} FCFA
+                  </Text>
+                  {calculatedDistance && (
+                    <Text style={[styles.priceDistance, { color: colors.textSecondary }]}>
+                      Basé sur {Math.round(calculatedDistance)} km
+                    </Text>
+                  )}
+                </View>
+                <View style={[styles.autoBadge, { backgroundColor: Colors.primary.main }]}>
+                  <Text style={styles.autoBadgeText}>AUTO</Text>
+                </View>
+              </View>
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.nopriceCard,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={[styles.noPriceText, { color: colors.textSecondary }]}>
+                Sélectionnez les villes de départ et d&apos;arrivée pour calculer le prix
+              </Text>
+            </View>
+          )}
+
           <Text style={[styles.hint, { color: colors.textSecondary }]}>
-            Prix recommandé basé sur le carburant et les péages
+            Le prix est calculé automatiquement selon la distance réelle
           </Text>
         </View>
 
@@ -404,6 +495,14 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
   },
 
+  autocompleteWrapper1: {
+    zIndex: 20, // Higher z-index for first input (appears on top)
+  },
+
+  autocompleteWrapper2: {
+    zIndex: 10, // Lower z-index for second input
+  },
+
   labelContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -513,5 +612,73 @@ const styles = StyleSheet.create({
 
   bottomSpacer: {
     height: Spacing['2xl'],
+  },
+
+  // Calculated Price Display
+  calculatingCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Colors.gray[300],
+    borderStyle: 'dashed',
+  },
+
+  calculatingText: {
+    fontSize: Typography.sizes.sm,
+    fontStyle: 'italic',
+  },
+
+  priceCard: {
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    padding: Spacing.md,
+  },
+
+  priceCardContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+
+  priceInfo: {
+    flex: 1,
+  },
+
+  priceAmount: {
+    fontSize: Typography.sizes.xl,
+    fontWeight: Typography.fontWeights.bold,
+  },
+
+  priceDistance: {
+    fontSize: Typography.sizes.xs,
+    marginTop: 2,
+  },
+
+  autoBadge: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+    borderRadius: BorderRadius.sm,
+  },
+
+  autoBadgeText: {
+    color: Colors.light.background,
+    fontSize: Typography.sizes.xs,
+    fontWeight: Typography.fontWeights.bold,
+  },
+
+  nopriceCard: {
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    padding: Spacing.md,
+    borderStyle: 'dashed',
+  },
+
+  noPriceText: {
+    fontSize: Typography.sizes.sm,
+    fontStyle: 'italic',
+    textAlign: 'center',
   },
 });

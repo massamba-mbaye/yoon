@@ -63,6 +63,7 @@ export default function TripDetailsScreen() {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [loading, setLoading] = useState(true);
   const [seatsToBook, setSeatsToBook] = useState('1');
+  const [message, setMessage] = useState('');
   const [bookingLoading, setBookingLoading] = useState(false);
 
   const loadTripDetails = useCallback(async (): Promise<void> => {
@@ -152,6 +153,7 @@ export default function TripDetailsScreen() {
                   driverId: trip.driverId,
                   seatsBooked: seats,
                   totalPrice: seats * trip.price,
+                  message: message.trim() || '',
                   status: 'confirmed',
                   createdAt: new Date().toISOString(),
                 });
@@ -498,6 +500,34 @@ export default function TripDetailsScreen() {
                 </View>
               </View>
 
+              {/* Message Field */}
+              <View style={styles.messageContainer}>
+                <Text style={[styles.messageLabel, { color: colors.text }]}>
+                  Message au conducteur (optionnel)
+                </Text>
+                <TextInput
+                  style={[
+                    styles.messageInput,
+                    {
+                      borderColor: colors.border,
+                      color: colors.text,
+                      backgroundColor: colors.background,
+                    },
+                  ]}
+                  placeholder="Ex: Je voyage avec un bagage volumineux..."
+                  placeholderTextColor={colors.textSecondary}
+                  value={message}
+                  onChangeText={setMessage}
+                  multiline
+                  numberOfLines={3}
+                  maxLength={200}
+                  editable={!bookingLoading}
+                />
+                <Text style={[styles.characterCount, { color: colors.textSecondary }]}>
+                  {message.length}/200 caractères
+                </Text>
+              </View>
+
               <View
                 style={[
                   styles.totalContainer,
@@ -814,6 +844,33 @@ const styles = StyleSheet.create({
     fontSize: Typography.sizes.sm,
     fontWeight: Typography.fontWeights.semibold,
     marginBottom: Spacing.sm,
+  },
+
+  messageContainer: {
+    marginTop: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+
+  messageLabel: {
+    fontSize: Typography.sizes.sm,
+    fontWeight: Typography.fontWeights.medium,
+    marginBottom: Spacing.sm,
+  },
+
+  messageInput: {
+    borderWidth: BorderWidth.thin,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.md,
+    fontSize: Typography.sizes.sm,
+    minHeight: 80,
+    textAlignVertical: 'top',
+  },
+
+  characterCount: {
+    fontSize: Typography.sizes.xs,
+    marginTop: Spacing.xs,
+    textAlign: 'right',
+    fontStyle: 'italic',
   },
 
   seatsInputContainer: {
