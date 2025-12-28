@@ -1,17 +1,46 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
+    // ===== SÉCURITÉ MAXIMALE =====
     "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+    "noImplicitThis": true,
+    "alwaysStrict": true,
+
+    // ===== DÉTECTION D'ERREURS (Ajustée pour Firestore) =====
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": false, // ✅ DÉSACTIVÉ - Firestore utilise des index
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": false, // ✅ DÉSACTIVÉ - Firestore utilise des propriétés dynamiques
+
+    // ===== CONFIGURATION REACT NATIVE =====
+    "jsx": "react-native",
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+
+    // ===== PERFORMANCE & COMPATIBILITÉ =====
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "allowJs": false,
+
+    // ===== CHEMINS =====
     "paths": {
-      "@/*": [
-        "./*"
-      ]
-    }
+      "@/*": ["./*"]
+    },
+
+    // ===== TYPES =====
+    "typeRoots": ["./types", "./node_modules/@types"]
   },
-  "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    ".expo/types/**/*.ts",
-    "expo-env.d.ts"
-  ]
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "types/**/*.d.ts"],
+  "exclude": ["node_modules", "babel.config.js", "metro.config.js", "jest.config.js"]
 }

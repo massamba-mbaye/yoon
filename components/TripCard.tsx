@@ -1,5 +1,6 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 interface Driver {
@@ -16,7 +17,11 @@ interface Trip {
   time: string;
   price: number;
   availableSeats: number;
-  driver: Driver;
+  driver?: Driver;
+  // Support for flat structure from Firestore
+  driverName?: string;
+  driverRating?: number;
+  driverTripsCount?: number;
 }
 
 interface TripCardProps {
@@ -25,119 +30,136 @@ interface TripCardProps {
 }
 
 export function TripCard({ trip, onPress }: TripCardProps) {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? 'light'];
+
+  // Normalize driver data - support both nested and flat structures
+  const driver: Driver = trip.driver || {
+    name: trip.driverName || 'Conducteur',
+    rating: trip.driverRating || 0,
+    tripsCount: trip.driverTripsCount || 0,
+  };
   return (
-    <TouchableOpacity 
-      style={styles.card} 
+    <TouchableOpacity
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+        },
+      ]}
       onPress={onPress}
       activeOpacity={0.7}
     >
       {/* En-tête avec itinéraire et prix */}
       <View style={styles.header}>
         <View style={styles.routeContainer}>
-          <View style={styles.locationBadge}>
-            <IconSymbol 
-              name="location.fill" 
-              size={IconSizes.xs} 
-              color={Colors.primary.main} 
-            />
-            <Text style={styles.cityText}>{trip.departure}</Text>
+          <View
+            style={[
+              styles.locationBadge,
+              { backgroundColor: colorScheme === 'dark' ? Colors.gray[800] : Colors.gray[100] },
+            ]}
+          >
+            <IconSymbol name="location.fill" size={IconSizes.xs} color={Colors.primary.main} />
+            <Text style={[styles.cityText, { color: colors.text }]}>{trip.departure}</Text>
           </View>
-          
+
           <View style={styles.arrowContainer}>
-            <IconSymbol 
-              name="arrow.right" 
-              size={IconSizes.sm} 
-              color={Colors.gray[400]} 
-            />
+            <IconSymbol name="arrow.right" size={IconSizes.sm} color={colors.icon} />
           </View>
-          
-          <View style={styles.locationBadge}>
-            <IconSymbol 
-              name="location.fill" 
-              size={IconSizes.xs} 
-              color={Colors.secondary.main} 
-            />
-            <Text style={styles.cityText}>{trip.destination}</Text>
+
+          <View
+            style={[
+              styles.locationBadge,
+              { backgroundColor: colorScheme === 'dark' ? Colors.gray[800] : Colors.gray[100] },
+            ]}
+          >
+            <IconSymbol name="location.fill" size={IconSizes.xs} color={Colors.secondary.main} />
+            <Text style={[styles.cityText, { color: colors.text }]}>{trip.destination}</Text>
           </View>
         </View>
-        
+
         <View style={styles.priceContainer}>
           <Text style={styles.priceAmount}>{trip.price}</Text>
-          <Text style={styles.priceCurrency}>CFA</Text>
+          <Text style={[styles.priceCurrency, { color: colors.textSecondary }]}>CFA</Text>
         </View>
       </View>
 
       {/* Séparateur */}
-      <View style={styles.divider} />
+      <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
       {/* Détails du trajet */}
       <View style={styles.details}>
         <View style={styles.detailItem}>
-          <IconSymbol 
-            name="calendar" 
-            size={IconSizes.sm} 
-            color={Colors.gray[600]} 
-          />
-          <Text style={styles.detailText}>{trip.date}</Text>
+          <IconSymbol name="calendar" size={IconSizes.sm} color={colors.icon} />
+          <Text style={[styles.detailText, { color: colors.text }]}>{trip.date}</Text>
         </View>
-        
+
         <View style={styles.detailItem}>
-          <IconSymbol 
-            name="clock.fill" 
-            size={IconSizes.sm} 
-            color={Colors.gray[600]} 
-          />
-          <Text style={styles.detailText}>{trip.time}</Text>
+          <IconSymbol name="clock.fill" size={IconSizes.sm} color={colors.icon} />
+          <Text style={[styles.detailText, { color: colors.text }]}>{trip.time}</Text>
         </View>
-        
+
         <View style={styles.detailItem}>
-          <IconSymbol 
-            name="chair.fill" 
-            size={IconSizes.sm} 
-            color={trip.availableSeats > 0 ? Colors.secondary.main : Colors.error} 
+          <IconSymbol
+            name="chair.fill"
+            size={IconSizes.sm}
+            color={trip.availableSeats > 0 ? Colors.secondary.main : Colors.error}
           />
-          <Text style={[
-            styles.detailText,
-            trip.availableSeats === 0 && styles.noSeatsText
-          ]}>
+          <Text
+            style={[
+              styles.detailText,
+              { color: colors.text },
+              trip.availableSeats === 0 && styles.noSeatsText,
+            ]}
+          >
             {trip.availableSeats} {trip.availableSeats > 1 ? 'places' : 'place'}
           </Text>
         </View>
       </View>
 
       {/* Séparateur */}
-      <View style={styles.divider} />
+      <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
       {/* Informations conducteur */}
       <View style={styles.footer}>
         <View style={styles.driverInfo}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {trip.driver.name.charAt(0).toUpperCase()}
+          <View
+            style={[
+              styles.avatar,
+              {
+                backgroundColor:
+                  colorScheme === 'dark' ? Colors.primary.dark + '40' : Colors.primary.light,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.avatarText,
+                { color: colorScheme === 'dark' ? Colors.primary.light : Colors.primary.dark },
+              ]}
+            >
+              {driver.name.charAt(0).toUpperCase()}
             </Text>
           </View>
-          
+
           <View style={styles.driverDetails}>
-            <Text style={styles.driverName} numberOfLines={1}>
-              {trip.driver.name}
+            <Text style={[styles.driverName, { color: colors.text }]} numberOfLines={1}>
+              {driver.name}
             </Text>
-            
+
             <View style={styles.driverStats}>
               <View style={styles.statItem}>
-                <IconSymbol 
-                  name="star.fill" 
-                  size={IconSizes.xs} 
-                  color={Colors.accent.orange} 
-                />
-                <Text style={styles.statText}>
-                  {trip.driver.rating.toFixed(1)}
+                <IconSymbol name="star.fill" size={IconSizes.xs} color={Colors.accent.orange} />
+                <Text style={[styles.statText, { color: colors.textSecondary }]}>
+                  {driver.rating.toFixed(1)}
                 </Text>
               </View>
-              
-              <Text style={styles.statSeparator}>•</Text>
-              
-              <Text style={styles.statText}>
-                {trip.driver.tripsCount} trajet{trip.driver.tripsCount > 1 ? 's' : ''}
+
+              <Text style={[styles.statSeparator, { color: colors.icon }]}>•</Text>
+
+              <Text style={[styles.statText, { color: colors.textSecondary }]}>
+                {driver.tripsCount} trajet{driver.tripsCount > 1 ? 's' : ''}
               </Text>
             </View>
           </View>
@@ -145,16 +167,25 @@ export function TripCard({ trip, onPress }: TripCardProps) {
 
         {/* Badge de disponibilité */}
         {trip.availableSeats === 0 ? (
-          <View style={styles.fullBadge}>
-            <Text style={styles.fullBadgeText}>Complet</Text>
+          <View
+            style={[
+              styles.fullBadge,
+              { backgroundColor: colorScheme === 'dark' ? Colors.gray[800] : Colors.gray[100] },
+            ]}
+          >
+            <Text style={[styles.fullBadgeText, { color: colors.textSecondary }]}>Complet</Text>
           </View>
         ) : (
-          <View style={styles.availableBadge}>
-            <IconSymbol 
-              name="chevron.right" 
-              size={IconSizes.sm} 
-              color={Colors.primary.main} 
-            />
+          <View
+            style={[
+              styles.availableBadge,
+              {
+                backgroundColor:
+                  colorScheme === 'dark' ? Colors.primary.dark + '40' : Colors.primary[50],
+              },
+            ]}
+          >
+            <IconSymbol name="chevron.right" size={IconSizes.sm} color={Colors.primary.main} />
           </View>
         )}
       </View>
@@ -164,15 +195,13 @@ export function TripCard({ trip, onPress }: TripCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Colors.light.card,
     borderRadius: BorderRadius.xl,
     padding: Spacing.md,
     marginBottom: Spacing.md,
     borderWidth: 1,
-    borderColor: Colors.gray[200],
     ...Shadows.md,
   },
-  
+
   // En-tête
   header: {
     flexDirection: 'row',
@@ -180,7 +209,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: Spacing.md,
   },
-  
+
   routeContainer: {
     flex: 1,
     flexDirection: 'row',
@@ -188,156 +217,143 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     marginRight: Spacing.sm,
   },
-  
+
   locationBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.gray[100],
     paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.xs,
     borderRadius: BorderRadius.md,
     gap: 4,
   },
-  
+
   cityText: {
     fontSize: Typography.sizes.sm,
     fontWeight: Typography.fontWeights.semibold,
-    color: Colors.gray[900],
   },
-  
+
   arrowContainer: {
     marginHorizontal: Spacing.xs,
   },
-  
+
   priceContainer: {
     alignItems: 'flex-end',
   },
-  
+
   priceAmount: {
     fontSize: Typography.sizes['2xl'],
     fontWeight: Typography.fontWeights.bold,
     color: Colors.primary.main,
   },
-  
+
   priceCurrency: {
     fontSize: Typography.sizes.xs,
     fontWeight: Typography.fontWeights.medium,
-    color: Colors.gray[600],
     marginTop: -4,
   },
-  
+
   // Séparateur
   divider: {
     height: 1,
-    backgroundColor: Colors.gray[200],
     marginVertical: Spacing.sm,
   },
-  
+
   // Détails
   details: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: Spacing.sm,
   },
-  
+
   detailItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  
+
   detailText: {
     fontSize: Typography.sizes.sm,
-    color: Colors.gray[700],
     fontWeight: Typography.fontWeights.medium,
   },
-  
+
   noSeatsText: {
     color: Colors.error,
   },
-  
+
   // Footer conducteur
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  
+
   driverInfo: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
   },
-  
+
   avatar: {
     width: 44,
     height: 44,
     borderRadius: BorderRadius.full,
-    backgroundColor: Colors.primary.light,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: Spacing.sm,
   },
-  
+
   avatarText: {
-    color: Colors.primary.dark,
     fontSize: Typography.sizes.lg,
     fontWeight: Typography.fontWeights.bold,
   },
-  
+
   driverDetails: {
     flex: 1,
   },
-  
+
   driverName: {
     fontSize: Typography.sizes.base,
     fontWeight: Typography.fontWeights.semibold,
-    color: Colors.gray[900],
     marginBottom: 2,
   },
-  
+
   driverStats: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  
+
   statItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
   },
-  
+
   statText: {
     fontSize: Typography.sizes.xs,
-    color: Colors.gray[600],
     fontWeight: Typography.fontWeights.medium,
   },
-  
+
   statSeparator: {
     fontSize: Typography.sizes.xs,
-    color: Colors.gray[400],
   },
-  
+
   // Badges de disponibilité
   fullBadge: {
-    backgroundColor: Colors.gray[100],
     paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.xs,
     borderRadius: BorderRadius.md,
   },
-  
+
   fullBadgeText: {
     fontSize: Typography.sizes.xs,
     fontWeight: Typography.fontWeights.semibold,
-    color: Colors.gray[600],
   },
-  
+
   availableBadge: {
     width: 32,
     height: 32,
     borderRadius: BorderRadius.full,
-    backgroundColor: Colors.primary[50],
     alignItems: 'center',
     justifyContent: 'center',
   },

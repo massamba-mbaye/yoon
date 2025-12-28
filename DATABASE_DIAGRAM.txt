@@ -1,0 +1,244 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                    YOON CARPOOLING - DATABASE SCHEMA                         ║
+║                           FIRESTORE STRUCTURE                                ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                            COLLECTION: users                                │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ 📄 Document ID: Firebase UID (e.g., "user123")                             │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ ├─ name: string                   // "Mamadou Diallo"                     │
+│ ├─ email: string                  // "mamadou@yoon.com"                  │
+│ ├─ phone: string                  // "+221 77 123 45 67"                 │
+│ ├─ rating: number (0-5)           // 4.8                                  │
+│ ├─ tripsCount: number             // 12                                   │
+│ ├─ verified: boolean              // true                                 │
+│ ├─ profileImageUrl: string        // "https://..."                        │
+│ ├─ createdAt: Timestamp           // 2024-11-16T10:00:00Z                │
+│ └─ updatedAt: Timestamp           // 2024-11-16T14:30:00Z                │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           COLLECTION: trips                                 │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ 📄 Document ID: Auto-generated (e.g., "trip456")                           │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ ├─ driverId: string       ──────────────┐                                 │
+│ ├─ driverName: string                   │                                 │
+│ ├─ driverRating: number                 │   REFERENCES                    │
+│ ├─ driverTripsCount: number             ├──> users/{driverId}             │
+│ │                                       │                                 │
+│ ├─ departure: string                    │                                 │
+│ ├─ destination: string                  │                                 │
+│ ├─ date: string (YYYY-MM-DD)            │                                 │
+│ ├─ time: string (HH:mm)                 │                                 │
+│ │                                       │                                 │
+│ ├─ price: number                        │                                 │
+│ ├─ totalSeats: number                   │                                 │
+│ ├─ availableSeats: number               │                                 │
+│ ├─ bookedSeats: number                  │                                 │
+│ │                                       │                                 │
+│ ├─ status: string                       │                                 │
+│ ├─ carModel: string                     │                                 │
+│ ├─ carColor: string                     │                                 │
+│ ├─ licensePlate: string                 │                                 │
+│ ├─ description: string                  │                                 │
+│ │                                       │                                 │
+│ ├─ createdAt: Timestamp                 │                                 │
+│ └─ updatedAt: Timestamp                 └──────────────────────────────────┘
+│
+│ 📑 INDEXES REQUIRED:
+│    • driverId (ASC) + createdAt (DESC)
+│    • status (ASC) + createdAt (DESC)
+│    • departure (ASC) + destination (ASC) + date (ASC)
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                          COLLECTION: bookings                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ 📄 Document ID: Auto-generated (e.g., "booking789")                        │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ ├─ tripId: string         ────┬──────────────────────────┐                │
+│ ├─ passengerId: string    ─┐  │                          ├──> trips/{tripId}
+│ ├─ driverId: string       ─┼──┤  REFERENCES            │                │
+│ │                         │  │                          │                │
+│ ├─ seatsBooked: number    ──┴──────> users/{passengerId}                 │
+│ ├─ pricePerSeat: number      │                          │                │
+│ ├─ totalPrice: number        │                          │                │
+│ │                            └──────> users/{driverId}                   │
+│ ├─ status: string                                        │                │
+│ ├─ cancelledReason: string                               │                │
+│ │                                                        │                │
+│ ├─ createdAt: Timestamp                                  │                │
+│ └─ updatedAt: Timestamp                                  └────────────────┘
+│
+│ 📑 INDEXES REQUIRED:
+│    • passengerId (ASC) + createdAt (DESC)
+│    • tripId (ASC) + status (ASC)
+│    • driverId (ASC) + createdAt (DESC)
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                       COLLECTION: bookingRequests                           │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ 📄 Document ID: Auto-generated (e.g., "request101")                        │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ ├─ tripId: string         ────────────────────┐                            │
+│ ├─ driverId: string       ─┐                  ├──> trips/{tripId}         │
+│ ├─ senderId: string       ─┼──┐               │                            │
+│ ├─ senderName: string     │  │ ├──> users/{senderId}                      │
+│ ├─ senderPhone: string    │  │ │    (passenger)                            │
+│ │                         │  │ │                                           │
+│ ├─ tripRoute: string      │  └─┴──> users/{driverId}                      │
+│ ├─ requestedSeats: number │                   │                            │
+│ ├─ message: string        │                   └────────────────────────────┘
+│ ├─ price: number          │
+│ │                         │
+│ ├─ status: string         │
+│ ├─ createdAt: Timestamp   │
+│ └─ updatedAt: Timestamp   │
+│
+│ 📑 INDEXES REQUIRED:
+│    • driverId (ASC) + createdAt (DESC)
+│    • status (ASC) + createdAt (DESC)
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                       COLLECTION: conversations                             │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ 📄 Document ID: Auto-generated (e.g., "conv202")                           │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ ├─ participantIds: array<string>  ─┬──> users/{participantIds[0]}        │
+│ │                                   └──> users/{participantIds[1]}        │
+│ │                                                                          │
+│ ├─ tripId: string          ────────────────────────> trips/{tripId}       │
+│ │                                                                          │
+│ ├─ driverId: string        ───────────┐                                  │
+│ ├─ driverName: string                 ├──> users/{driverId}              │
+│ ├─ passengerId: string     ──┐        │                                  │
+│ ├─ passengerName: string     │        └──────────────────────────────────┘
+│ │                            └──> users/{passengerId}
+│ ├─ lastMessage: string
+│ ├─ lastMessageSenderId: string  ──> users/{lastMessageSenderId}
+│ ├─ lastMessageTime: Timestamp
+│ ├─ unreadCount: number
+│ │
+│ └─ createdAt: Timestamp
+│
+│    📂 SUBCOLLECTION: messages/
+│       📄 Document ID: Auto-generated
+│       ├─ senderId: string  ──────────> users/{senderId}
+│       ├─ senderName: string
+│       ├─ content: string
+│       └─ timestamp: Timestamp
+│
+│ 📑 INDEXES REQUIRED:
+│    • participantIds (ASC) + lastMessageTime (DESC)
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                          DATA FLOW DIAGRAM                                   ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. PUBLISH A TRIP                                                            │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Driver                    Application              Firebase                │
+│    │                             │                      │                   │
+│    ├─ Click "Create Trip" ──────>│                      │                   │
+│    │                             │                      │                   │
+│    │                             ├─ Create document ──>│                   │
+│    │                             │  trips/{tripId}    │                   │
+│    │                             │                      │                   │
+│    │                             ├─ Validate fields  │                   │
+│    │                             ├─ Set status='active'│                   │
+│    │                             │                      │                   │
+│    │<───── Confirmation ────────<│                      │                   │
+│    │                             │                      │                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. REQUEST A SEAT                                                            │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Passenger                 Application              Firebase                │
+│    │                             │                      │                   │
+│    ├─ Click "Request" ──────────>│                      │                   │
+│    │                             │                      │                   │
+│    │                             ├─ Create document ──>│                   │
+│    │                             │  bookingRequests/   │                   │
+│    │                             │  {requestId}        │                   │
+│    │                             │                      │                   │
+│    │                             ├─ senderId=passenger │                   │
+│    │                             ├─ driverId=driver    │                   │
+│    │                             ├─ status='pending'   │                   │
+│    │                             │                      │                   │
+│    │                             ├─ Send notification->│                   │
+│    │                             │  to driver          │                   │
+│    │                             │                      │                   │
+│    │<──── Confirmation ─────────<│                      │                   │
+│    │                             │                      │                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. ACCEPT REQUEST & START MESSAGING                                         │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Driver                    Application              Firebase                │
+│    │                             │                      │                   │
+│    ├─ View & Click "Accept" ────>│                      │                   │
+│    │                             │                      │                   │
+│    │                             ├─ Update document ──>│                   │
+│    │                             │  bookingRequests/   │                   │
+│    │                             │  status='accepted'  │                   │
+│    │                             │                      │                   │
+│    │                             ├─ Create document ──>│                   │
+│    │                             │  conversations/{id} │                   │
+│    │                             │                      │                   │
+│    │                             ├─ Init conversation  │                   │
+│    │                             │  participants, trip  │                   │
+│    │                             │                      │                   │
+│    │<──── Redirect to chat ─────<│                      │                   │
+│    │                             │                      │                   │
+│    ├─ Type & Send message ──────>│                      │                   │
+│    │                             │                      │                   │
+│    │                             ├─ Create document ──>│                   │
+│    │                             │  conversations/{id} │                   │
+│    │                             │  /messages/{msgId}  │                   │
+│    │                             │                      │                   │
+│    │                             ├─ Update last ──────>│                   │
+│    │                             │  message info       │                   │
+│    │                             │                      │                   │
+│    │                             ├─ Send notify ─────> │                   │
+│    │                             │  to passenger       │                   │
+│    │                             │                      │                   │
+│    │<──── Message sent ─────────<│                      │                   │
+│    │                             │                      │                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                        RELATIONSHIPS SUMMARY                                 ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+users (1) ──┬──> (N) trips              (user can create many trips)
+            ├──> (N) bookings           (user can make many bookings)
+            ├──> (N) bookingRequests    (user can receive/make requests)
+            └──> (N) conversations      (user can participate in many chats)
+
+trips (1) ──┬──> (1) users              (each trip has 1 driver)
+            ├──> (N) bookings           (trip can have many bookings)
+            ├──> (N) bookingRequests    (trip can have many requests)
+            └──> (1) conversations      (trip related to 1 conversation)
+
+bookings (N) ──┬──> (1) trips           (N bookings to 1 trip)
+               ├──> (1) users[passenger](N bookings from 1 passenger)
+               └──> (1) users[driver]   (N bookings for 1 driver)
+
+conversations (1) ──┬──> (N) messages   (1 conversation has N messages)
+                    ├──> (2) users      (conversation between 2 users)
+                    └──> (1) trips      (related to 1 trip)
+

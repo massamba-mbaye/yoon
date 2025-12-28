@@ -1,7 +1,10 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { auth, db } from '@/config/firebase';
 import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants/theme';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { FirestoreUserData } from '@/types/global';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { useRouter } from 'expo-router';
 import { addDoc, collection, doc, getDoc } from 'firebase/firestore';
 import { useState } from 'react';
 import {
@@ -17,6 +20,9 @@ import {
 } from 'react-native';
 
 export default function PublishScreen() {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? 'light'];
+  const router = useRouter();
   const [departure, setDeparture] = useState('');
   const [destination, setDestination] = useState('');
   const [date, setDate] = useState(new Date());
@@ -27,43 +33,43 @@ export default function PublishScreen() {
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const formatDate = (date: Date) => {
+  const formatDate = (date: Date): string => {
     return date.toLocaleDateString('fr-FR', {
       day: '2-digit',
       month: 'long',
-      year: 'numeric'
+      year: 'numeric',
     });
   };
 
-  const formatTime = (time: Date) => {
+  const formatTime = (time: Date): string => {
     return time.toLocaleTimeString('fr-FR', {
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
     });
   };
 
-  const onDateChange = (event: any, selectedDate?: Date) => {
+  const onDateChange = (_event: DateTimePickerEvent, selectedDate?: Date): void => {
     setShowDatePicker(false);
     if (selectedDate) {
       setDate(selectedDate);
     }
   };
 
-  const onTimeChange = (event: any, selectedTime?: Date) => {
+  const onTimeChange = (_event: DateTimePickerEvent, selectedTime?: Date): void => {
     setShowTimePicker(false);
     if (selectedTime) {
       setTime(selectedTime);
     }
   };
 
-  const handlePublish = async () => {
+  const handlePublish = async (): Promise<void> => {
     if (!departure || !destination || !price || !seats) {
       Alert.alert('Erreur', 'Veuillez remplir tous les champs');
       return;
     }
 
     const priceNum = parseFloat(price);
-    const seatsNum = parseInt(seats);
+    const seatsNum = parseInt(seats, 10);
 
     if (isNaN(priceNum) || priceNum <= 0) {
       Alert.alert('Erreur', 'Le prix doit être un nombre valide');
@@ -85,7 +91,7 @@ export default function PublishScreen() {
       }
 
       const userDoc = await getDoc(doc(db, 'users', user.uid));
-      const userData = userDoc.data();
+      const userData = userDoc.exists() ? (userDoc.data() as FirestoreUserData) : null;
 
       await addDoc(collection(db, 'trips'), {
         departure: departure.trim(),
@@ -94,6 +100,7 @@ export default function PublishScreen() {
         time: formatTime(time),
         price: priceNum,
         availableSeats: seatsNum,
+        totalSeats: seatsNum,
         driverId: user.uid,
         driverName: userData?.name || 'Utilisateur',
         driverRating: userData?.rating || 0,
@@ -109,11 +116,12 @@ export default function PublishScreen() {
       setPrice('');
       setSeats('');
 
-      Alert.alert(
-        'Succès', 
-        'Votre trajet a été publié avec succès !',
-        [{ text: 'OK' }]
-      );
+      Alert.alert('Succès', 'Votre trajet a été publié avec succès !', [
+        {
+          text: 'OK',
+          onPress: () => router.replace('/my-trips'),
+        },
+      ]);
     } catch (error) {
       console.error('Erreur lors de la publication:', error);
       Alert.alert('Erreur', 'Impossible de publier le trajet. Veuillez réessayer.');
@@ -123,37 +131,39 @@ export default function PublishScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}
+      showsVerticalScrollIndicator={false}
+    >
       {/* Header */}
       <View style={styles.header}>
-        <IconSymbol 
-          name="plus.circle.fill" 
-          size={IconSizes.xl} 
-          color={Colors.primary.main} 
-        />
-        <Text style={styles.title}>Publier un trajet</Text>
-        <Text style={styles.subtitle}>
+        <IconSymbol name="plus.circle.fill" size={IconSizes.xl} color={colors.tint} />
+        <Text style={[styles.title, { color: colors.text }]}>Publier un trajet</Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           Partagez votre véhicule et économisez sur vos frais
         </Text>
       </View>
-      
+
       {/* Formulaire */}
-      <View style={styles.form}>
+      <View style={[styles.form, { backgroundColor: colors.card }]}>
         {/* Départ */}
         <View style={styles.inputGroup}>
           <View style={styles.labelContainer}>
-            <IconSymbol 
-              name="location.fill" 
-              size={IconSizes.sm} 
-              color={Colors.primary.main} 
-            />
-            <Text style={styles.label}>Ville de départ</Text>
+            <IconSymbol name="location.fill" size={IconSizes.sm} color={colors.tint} />
+            <Text style={[styles.label, { color: colors.text }]}>Ville de départ</Text>
             <Text style={styles.required}>*</Text>
           </View>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              {
+                borderColor: colors.border,
+                color: colors.text,
+                backgroundColor: colors.background,
+              },
+            ]}
             placeholder="Ex: Dakar"
-            placeholderTextColor={Colors.gray[400]}
+            placeholderTextColor={colors.textSecondary}
             value={departure}
             onChangeText={setDeparture}
             editable={!loading}
@@ -163,18 +173,21 @@ export default function PublishScreen() {
         {/* Destination */}
         <View style={styles.inputGroup}>
           <View style={styles.labelContainer}>
-            <IconSymbol 
-              name="location.fill" 
-              size={IconSizes.sm} 
-              color={Colors.secondary.main} 
-            />
-            <Text style={styles.label}>Ville d'arrivée</Text>
+            <IconSymbol name="location.fill" size={IconSizes.sm} color={Colors.secondary.main} />
+            <Text style={[styles.label, { color: colors.text }]}>Ville d&apos;arrivée</Text>
             <Text style={styles.required}>*</Text>
           </View>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              {
+                borderColor: colors.border,
+                color: colors.text,
+                backgroundColor: colors.background,
+              },
+            ]}
             placeholder="Ex: Thiès"
-            placeholderTextColor={Colors.gray[400]}
+            placeholderTextColor={colors.textSecondary}
             value={destination}
             onChangeText={setDestination}
             editable={!loading}
@@ -184,27 +197,20 @@ export default function PublishScreen() {
         {/* Date */}
         <View style={styles.inputGroup}>
           <View style={styles.labelContainer}>
-            <IconSymbol 
-              name="calendar" 
-              size={IconSizes.sm} 
-              color={Colors.gray[700]} 
-            />
-            <Text style={styles.label}>Date du voyage</Text>
+            <IconSymbol name="calendar" size={IconSizes.sm} color={colors.icon} />
+            <Text style={[styles.label, { color: colors.text }]}>Date du voyage</Text>
             <Text style={styles.required}>*</Text>
           </View>
-          <TouchableOpacity 
-            style={styles.dateButton}
+          <TouchableOpacity
+            style={[
+              styles.dateButton,
+              { borderColor: colors.border, backgroundColor: colors.background },
+            ]}
             onPress={() => setShowDatePicker(true)}
             disabled={loading}
           >
-            <Text style={styles.dateButtonText}>
-              {formatDate(date)}
-            </Text>
-            <IconSymbol 
-              name="chevron.right" 
-              size={IconSizes.sm} 
-              color={Colors.gray[400]} 
-            />
+            <Text style={[styles.dateButtonText, { color: colors.text }]}>{formatDate(date)}</Text>
+            <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.textSecondary} />
           </TouchableOpacity>
 
           {showDatePicker && (
@@ -221,27 +227,20 @@ export default function PublishScreen() {
         {/* Heure */}
         <View style={styles.inputGroup}>
           <View style={styles.labelContainer}>
-            <IconSymbol 
-              name="clock.fill" 
-              size={IconSizes.sm} 
-              color={Colors.gray[700]} 
-            />
-            <Text style={styles.label}>Heure de départ</Text>
+            <IconSymbol name="clock.fill" size={IconSizes.sm} color={colors.icon} />
+            <Text style={[styles.label, { color: colors.text }]}>Heure de départ</Text>
             <Text style={styles.required}>*</Text>
           </View>
-          <TouchableOpacity 
-            style={styles.dateButton}
+          <TouchableOpacity
+            style={[
+              styles.dateButton,
+              { borderColor: colors.border, backgroundColor: colors.background },
+            ]}
             onPress={() => setShowTimePicker(true)}
             disabled={loading}
           >
-            <Text style={styles.dateButtonText}>
-              {formatTime(time)}
-            </Text>
-            <IconSymbol 
-              name="chevron.right" 
-              size={IconSizes.sm} 
-              color={Colors.gray[400]} 
-            />
+            <Text style={[styles.dateButtonText, { color: colors.text }]}>{formatTime(time)}</Text>
+            <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.textSecondary} />
           </TouchableOpacity>
 
           {showTimePicker && (
@@ -258,20 +257,37 @@ export default function PublishScreen() {
         {/* Prix */}
         <View style={styles.inputGroup}>
           <View style={styles.labelContainer}>
-            <Text style={styles.priceIcon}>CFA</Text>
-            <Text style={styles.label}>Prix par passager</Text>
+            <Text
+              style={[
+                styles.priceIcon,
+                {
+                  color: colors.text,
+                  backgroundColor: colorScheme === 'dark' ? Colors.gray[700] : Colors.gray[100],
+                },
+              ]}
+            >
+              CFA
+            </Text>
+            <Text style={[styles.label, { color: colors.text }]}>Prix par passager</Text>
             <Text style={styles.required}>*</Text>
           </View>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              {
+                borderColor: colors.border,
+                color: colors.text,
+                backgroundColor: colors.background,
+              },
+            ]}
             placeholder="Ex: 2500"
-            placeholderTextColor={Colors.gray[400]}
+            placeholderTextColor={colors.textSecondary}
             keyboardType="numeric"
             value={price}
             onChangeText={setPrice}
             editable={!loading}
           />
-          <Text style={styles.hint}>
+          <Text style={[styles.hint, { color: colors.textSecondary }]}>
             Prix recommandé basé sur le carburant et les péages
           </Text>
         </View>
@@ -279,32 +295,33 @@ export default function PublishScreen() {
         {/* Places */}
         <View style={styles.inputGroup}>
           <View style={styles.labelContainer}>
-            <IconSymbol 
-              name="chair.fill" 
-              size={IconSizes.sm} 
-              color={Colors.gray[700]} 
-            />
-            <Text style={styles.label}>Nombre de places disponibles</Text>
+            <IconSymbol name="chair.fill" size={IconSizes.sm} color={colors.icon} />
+            <Text style={[styles.label, { color: colors.text }]}>Nombre de places disponibles</Text>
             <Text style={styles.required}>*</Text>
           </View>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              {
+                borderColor: colors.border,
+                color: colors.text,
+                backgroundColor: colors.background,
+              },
+            ]}
             placeholder="Ex: 3"
-            placeholderTextColor={Colors.gray[400]}
+            placeholderTextColor={colors.textSecondary}
             keyboardType="numeric"
             value={seats}
             onChangeText={setSeats}
             editable={!loading}
             maxLength={1}
           />
-          <Text style={styles.hint}>
-            Maximum 8 places
-          </Text>
+          <Text style={[styles.hint, { color: colors.textSecondary }]}>Maximum 8 places</Text>
         </View>
 
         {/* Bouton de publication */}
-        <TouchableOpacity 
-          style={[styles.publishButton, loading && styles.publishButtonDisabled]} 
+        <TouchableOpacity
+          style={[styles.publishButton, loading && styles.publishButtonDisabled]}
           onPress={handlePublish}
           disabled={loading}
           activeOpacity={0.7}
@@ -313,10 +330,10 @@ export default function PublishScreen() {
             <ActivityIndicator color={Colors.light.background} />
           ) : (
             <View style={styles.publishButtonContent}>
-              <IconSymbol 
-                name="checkmark.circle.fill" 
-                size={IconSizes.md} 
-                color={Colors.light.background} 
+              <IconSymbol
+                name="checkmark.circle.fill"
+                size={IconSizes.md}
+                color={Colors.light.background}
               />
               <Text style={styles.publishButtonText}>Publier le trajet</Text>
             </View>
@@ -325,20 +342,22 @@ export default function PublishScreen() {
       </View>
 
       {/* Information card */}
-      <View style={styles.infoCard}>
+      <View
+        style={[
+          styles.infoCard,
+          {
+            backgroundColor: Colors.info + (colorScheme === 'dark' ? '20' : '10'),
+            borderColor: Colors.info + (colorScheme === 'dark' ? '40' : '30'),
+          },
+        ]}
+      >
         <View style={styles.infoHeader}>
-          <IconSymbol 
-            name="info.circle.fill" 
-            size={IconSizes.md} 
-            color={Colors.info} 
-          />
+          <IconSymbol name="info.circle.fill" size={IconSizes.md} color={Colors.info} />
           <Text style={styles.infoTitle}>Conseils pour publier</Text>
         </View>
-        <Text style={styles.infoText}>
-          • Soyez précis sur les horaires{'\n'}
-          • Indiquez le point de rendez-vous{'\n'}
-          • Répondez rapidement aux demandes{'\n'}
-          • Soyez ponctuel et courtois
+        <Text style={[styles.infoText, { color: colors.text }]}>
+          • Soyez précis sur les horaires{'\n'}• Indiquez le point de rendez-vous{'\n'}• Répondez
+          rapidement aux demandes{'\n'}• Soyez ponctuel et courtois
         </Text>
       </View>
 
@@ -350,9 +369,8 @@ export default function PublishScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.backgroundSecondary,
   },
-  
+
   // Header
   header: {
     padding: Spacing.xl,
@@ -360,99 +378,86 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.lg,
     alignItems: 'center',
   },
-  
+
   title: {
     fontSize: Typography.sizes['3xl'],
     fontWeight: Typography.fontWeights.bold,
-    color: Colors.gray[900],
     marginTop: Spacing.md,
     marginBottom: Spacing.xs,
   },
-  
+
   subtitle: {
     fontSize: Typography.sizes.base,
-    color: Colors.gray[600],
     textAlign: 'center',
   },
-  
+
   // Form
   form: {
-    backgroundColor: Colors.light.card,
     marginHorizontal: Spacing.lg,
     marginBottom: Spacing.lg,
     padding: Spacing.lg,
     borderRadius: BorderRadius.xl,
     ...Shadows.md,
   },
-  
+
   inputGroup: {
     marginBottom: Spacing.lg,
   },
-  
+
   labelContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
     marginBottom: Spacing.sm,
   },
-  
+
   label: {
     fontSize: Typography.sizes.sm,
     fontWeight: Typography.fontWeights.semibold,
-    color: Colors.gray[700],
     flex: 1,
   },
-  
+
   required: {
     fontSize: Typography.sizes.sm,
     color: Colors.error,
     fontWeight: Typography.fontWeights.bold,
   },
-  
+
   priceIcon: {
     fontSize: Typography.sizes.sm,
     fontWeight: Typography.fontWeights.bold,
-    color: Colors.gray[700],
-    backgroundColor: Colors.gray[100],
     paddingHorizontal: Spacing.xs,
     paddingVertical: 2,
     borderRadius: BorderRadius.sm,
   },
-  
+
   input: {
-    borderWidth: 2,
-    borderColor: Colors.gray[200],
+    borderWidth: 1,
     borderRadius: BorderRadius.lg,
     padding: Spacing.md,
     fontSize: Typography.sizes.base,
-    color: Colors.gray[900],
-    backgroundColor: Colors.light.background,
   },
-  
+
   hint: {
     fontSize: Typography.sizes.xs,
-    color: Colors.gray[500],
     marginTop: Spacing.xs,
     fontStyle: 'italic',
   },
-  
+
   dateButton: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: Colors.gray[200],
+    borderWidth: 1,
     borderRadius: BorderRadius.lg,
     padding: Spacing.md,
-    backgroundColor: Colors.light.background,
   },
-  
+
   dateButtonText: {
     fontSize: Typography.sizes.base,
-    color: Colors.gray[900],
     fontWeight: Typography.fontWeights.medium,
   },
-  
+
   publishButton: {
     backgroundColor: Colors.primary.main,
     padding: Spacing.md + 2,
@@ -462,53 +467,50 @@ const styles = StyleSheet.create({
     marginTop: Spacing.sm,
     ...Shadows.lg,
   },
-  
+
   publishButtonDisabled: {
     backgroundColor: Colors.gray[400],
   },
-  
+
   publishButtonContent: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
   },
-  
+
   publishButtonText: {
     color: Colors.light.background,
     fontSize: Typography.sizes.lg,
     fontWeight: Typography.fontWeights.bold,
   },
-  
+
   // Info Card
   infoCard: {
-    backgroundColor: Colors.info + '10',
     marginHorizontal: Spacing.lg,
     marginBottom: Spacing.lg,
     padding: Spacing.lg,
     borderRadius: BorderRadius.xl,
     borderWidth: 1,
-    borderColor: Colors.info + '30',
   },
-  
+
   infoHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
     marginBottom: Spacing.sm,
   },
-  
+
   infoTitle: {
     fontSize: Typography.sizes.base,
     fontWeight: Typography.fontWeights.bold,
     color: Colors.info,
   },
-  
+
   infoText: {
     fontSize: Typography.sizes.sm,
-    color: Colors.gray[700],
     lineHeight: Typography.lineHeights.relaxed * Typography.sizes.sm,
   },
-  
+
   bottomSpacer: {
     height: Spacing['2xl'],
   },

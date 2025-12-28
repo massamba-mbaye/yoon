@@ -2,9 +2,10 @@ import { TripCard } from '@/components/TripCard';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { auth, db } from '@/config/firebase';
 import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useRouter } from 'expo-router';
 import { collection, deleteDoc, doc, getDocs, query, where } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,7 +13,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
 } from 'react-native';
 
 interface Trip {
@@ -30,37 +31,32 @@ interface Trip {
 }
 
 export default function MyTripsScreen() {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? 'light'];
   const router = useRouter();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadMyTrips();
-  }, []);
-
-  const loadMyTrips = async () => {
+  const loadMyTrips = useCallback(async (): Promise<void> => {
     try {
       setLoading(true);
       const user = auth.currentUser;
-      
+
       if (!user) {
         router.replace('/auth');
         return;
       }
 
-      const q = query(
-        collection(db, 'trips'),
-        where('driverId', '==', user.uid)
-      );
+      const q = query(collection(db, 'trips'), where('driverId', '==', user.uid));
 
       const querySnapshot = await getDocs(q);
       const tripsData: Trip[] = [];
-      
-      querySnapshot.forEach((docSnapshot) => {
+
+      querySnapshot.forEach(docSnapshot => {
         const data = docSnapshot.data();
         tripsData.push({
           id: docSnapshot.id,
-          ...data
+          ...data,
         } as Trip);
       });
 
@@ -71,117 +67,112 @@ export default function MyTripsScreen() {
       setTrips(tripsData);
     } catch (error) {
       console.error('Erreur chargement trajets:', error);
-      Alert.alert('Erreur', 'Impossible de charger vos trajets');
+      Alert.alert('Erreur', 'Impossible de charger vos trajets. Veuillez réessayer.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [router]);
 
-  const handleDeleteTrip = (tripId: string) => {
-    Alert.alert(
-      'Supprimer le trajet',
-      'Êtes-vous sûr de vouloir supprimer ce trajet ?',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { 
-          text: 'Supprimer', 
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteDoc(doc(db, 'trips', tripId));
-              setTrips(trips.filter(t => t.id !== tripId));
-              Alert.alert('Succès', 'Trajet supprimé');
-            } catch (error) {
-              console.error('Erreur suppression:', error);
-              Alert.alert('Erreur', 'Impossible de supprimer le trajet');
-            }
+  useEffect(() => {
+    void loadMyTrips();
+  }, [loadMyTrips]);
+
+  const handleDeleteTrip = (tripId: string): void => {
+    Alert.alert('Supprimer le trajet', 'Êtes-vous sûr de vouloir supprimer ce trajet ?', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Supprimer',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteDoc(doc(db, 'trips', tripId));
+            setTrips(trips.filter(t => t.id !== tripId));
+            Alert.alert('Succès', 'Trajet supprimé');
+          } catch (error) {
+            console.error('Erreur suppression:', error);
+            Alert.alert('Erreur', 'Impossible de supprimer le trajet');
           }
-        }
-      ]
-    );
+        },
+      },
+    ]);
   };
 
-  const handleViewPassengers = (tripId: string, departure: string, destination: string) => {
+  const handleViewPassengers = (tripId: string, departure: string, destination: string): void => {
     router.push({
       pathname: '/trip-passengers',
-      params: { id: tripId, departure, destination }
+      params: { id: tripId, departure, destination },
     });
   };
 
-  const handleTripPress = (tripId: string) => {
+  const handleTripPress = (tripId: string): void => {
     router.push({
       pathname: '/trip-details',
-      params: { id: tripId }
+      params: { id: tripId },
     });
   };
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={Colors.primary.main} />
-        <Text style={styles.loadingText}>Chargement...</Text>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.backgroundSecondary }]}>
+        <ActivityIndicator size="large" color={colors.tint} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Chargement...</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <View
+        style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}
+      >
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <IconSymbol 
-            name="chevron.left" 
-            size={IconSizes.md} 
-            color={Colors.primary.main} 
-          />
-          <Text style={styles.backBtnText}>Retour</Text>
+          <IconSymbol name="chevron.left" size={IconSizes.md} color={colors.tint} />
+          <Text style={[styles.backBtnText, { color: colors.tint }]}>Retour</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Mes trajets publiés</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Mes trajets publiés</Text>
       </View>
 
-      <ScrollView 
-        style={styles.content} 
+      <ScrollView
+        style={styles.content}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
         {trips.length === 0 ? (
           <View style={styles.emptyState}>
-            <View style={styles.emptyIconContainer}>
-              <IconSymbol 
-                name="car.fill" 
-                size={IconSizes.xl * 2} 
-                color={Colors.gray[300]} 
-              />
+            <View
+              style={[
+                styles.emptyIconContainer,
+                { backgroundColor: colorScheme === 'dark' ? Colors.gray[800] : Colors.gray[100] },
+              ]}
+            >
+              <IconSymbol name="car.fill" size={IconSizes.xl * 2} color={colors.textSecondary} />
             </View>
-            <Text style={styles.emptyText}>Aucun trajet publié</Text>
-            <Text style={styles.emptySubtext}>
+            <Text style={[styles.emptyText, { color: colors.text }]}>Aucun trajet publié</Text>
+            <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
               Publiez votre premier trajet pour commencer à partager vos voyages
             </Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.publishButton}
               onPress={() => router.push('/(tabs)/explore')}
               activeOpacity={0.7}
             >
-              <IconSymbol 
-                name="plus.circle.fill" 
-                size={IconSizes.md} 
-                color={Colors.light.background} 
+              <IconSymbol
+                name="plus.circle.fill"
+                size={IconSizes.md}
+                color={Colors.light.background}
               />
               <Text style={styles.publishButtonText}>Publier un trajet</Text>
             </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.tripsContainer}>
-            <View style={styles.statsCard}>
+            <View style={[styles.statsCard, { backgroundColor: colors.card }]}>
               <View style={styles.statItem}>
-                <IconSymbol 
-                  name="car.fill" 
-                  size={IconSizes.lg} 
-                  color={Colors.primary.main} 
-                />
+                <IconSymbol name="car.fill" size={IconSizes.lg} color={colors.tint} />
                 <View style={styles.statContent}>
-                  <Text style={styles.statNumber}>{trips.length}</Text>
-                  <Text style={styles.statLabel}>
+                  <Text style={[styles.statNumber, { color: colors.text }]}>{trips.length}</Text>
+                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
                     Trajet{trips.length > 1 ? 's' : ''} publié{trips.length > 1 ? 's' : ''}
                   </Text>
                 </View>
@@ -191,43 +182,48 @@ export default function MyTripsScreen() {
             <View style={styles.tripsList}>
               {trips.map(trip => (
                 <View key={trip.id} style={styles.tripCardWrapper}>
-                  <TripCard 
+                  <TripCard
                     trip={{
                       ...trip,
                       driver: {
                         name: trip.driverName,
                         rating: trip.driverRating,
-                        tripsCount: trip.driverTripsCount
-                      }
-                    }} 
+                        tripsCount: trip.driverTripsCount,
+                      },
+                    }}
                     onPress={() => handleTripPress(trip.id)}
                   />
-                  
+
                   {/* Actions */}
                   <View style={styles.actionsRow}>
                     <TouchableOpacity
-                      style={[styles.actionButton, styles.viewButton]}
-                      onPress={() => handleViewPassengers(trip.id, trip.departure, trip.destination)}
+                      style={[
+                        styles.actionButton,
+                        styles.viewButton,
+                        { backgroundColor: colors.tint + '20', borderColor: colors.tint },
+                      ]}
+                      onPress={() =>
+                        handleViewPassengers(trip.id, trip.departure, trip.destination)
+                      }
                       activeOpacity={0.7}
                     >
-                      <IconSymbol 
-                        name="person.fill" 
-                        size={IconSizes.sm} 
-                        color={Colors.primary.main} 
-                      />
-                      <Text style={styles.viewButtonText}>Passagers</Text>
+                      <IconSymbol name="person.fill" size={IconSizes.sm} color={colors.tint} />
+                      <Text style={[styles.viewButtonText, { color: colors.tint }]}>Passagers</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={[styles.actionButton, styles.deleteButton]}
+                      style={[
+                        styles.actionButton,
+                        styles.deleteButton,
+                        {
+                          backgroundColor: Colors.error + (colorScheme === 'dark' ? '20' : '10'),
+                          borderColor: Colors.error,
+                        },
+                      ]}
                       onPress={() => handleDeleteTrip(trip.id)}
                       activeOpacity={0.7}
                     >
-                      <IconSymbol 
-                        name="xmark.circle.fill" 
-                        size={IconSizes.sm} 
-                        color={Colors.error} 
-                      />
+                      <IconSymbol name="trash.fill" size={IconSizes.sm} color={Colors.error} />
                       <Text style={styles.deleteButtonText}>Supprimer</Text>
                     </TouchableOpacity>
                   </View>
@@ -244,60 +240,53 @@ export default function MyTripsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.backgroundSecondary,
   },
-  
+
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: Colors.light.backgroundSecondary,
   },
-  
+
   loadingText: {
     marginTop: Spacing.md,
     fontSize: Typography.sizes.base,
-    color: Colors.gray[600],
   },
-  
+
   // Header
   header: {
-    backgroundColor: Colors.light.card,
     paddingTop: Spacing['2xl'] + 20,
     paddingBottom: Spacing.lg,
     paddingHorizontal: Spacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.gray[200],
   },
-  
+
   backBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
     marginBottom: Spacing.sm,
   },
-  
+
   backBtnText: {
-    color: Colors.primary.main,
     fontSize: Typography.sizes.base,
     fontWeight: Typography.fontWeights.semibold,
   },
-  
+
   headerTitle: {
     fontSize: Typography.sizes['2xl'],
     fontWeight: Typography.fontWeights.bold,
-    color: Colors.gray[900],
   },
-  
+
   // Content
   content: {
     flex: 1,
   },
-  
+
   scrollContent: {
     paddingBottom: Spacing['2xl'],
   },
-  
+
   // Empty State
   emptyState: {
     flex: 1,
@@ -306,33 +295,30 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
     marginTop: Spacing['3xl'],
   },
-  
+
   emptyIconContainer: {
     width: 120,
     height: 120,
     borderRadius: BorderRadius.full,
-    backgroundColor: Colors.gray[100],
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.lg,
   },
-  
+
   emptyText: {
     fontSize: Typography.sizes.xl,
     fontWeight: Typography.fontWeights.bold,
-    color: Colors.gray[700],
     marginBottom: Spacing.xs,
   },
-  
+
   emptySubtext: {
     fontSize: Typography.sizes.base,
-    color: Colors.gray[500],
     textAlign: 'center',
     marginBottom: Spacing.xl,
     lineHeight: Typography.lineHeights.relaxed * Typography.sizes.base,
     paddingHorizontal: Spacing.lg,
   },
-  
+
   publishButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -343,66 +329,63 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.lg,
     ...Shadows.md,
   },
-  
+
   publishButtonText: {
     color: Colors.light.background,
     fontSize: Typography.sizes.base,
     fontWeight: Typography.fontWeights.bold,
   },
-  
+
   // Trips Container
   tripsContainer: {
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.lg,
   },
-  
+
   // Stats Card
   statsCard: {
-    backgroundColor: Colors.light.card,
     borderRadius: BorderRadius.xl,
     padding: Spacing.lg,
     marginBottom: Spacing.lg,
     ...Shadows.sm,
   },
-  
+
   statItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
   },
-  
+
   statContent: {
     flex: 1,
   },
-  
+
   statNumber: {
     fontSize: Typography.sizes['3xl'],
     fontWeight: Typography.fontWeights.bold,
-    color: Colors.gray[900],
   },
-  
+
   statLabel: {
     fontSize: Typography.sizes.sm,
-    color: Colors.gray[600],
     marginTop: -4,
   },
-  
+
   // Trips List
   tripsList: {
     gap: Spacing.lg,
   },
-  
+
   tripCardWrapper: {
     marginBottom: Spacing.sm,
   },
-  
+
   // Actions Row
   actionsRow: {
     flexDirection: 'row',
     gap: Spacing.sm,
     marginTop: Spacing.sm,
   },
-  
+
   actionButton: {
     flex: 1,
     flexDirection: 'row',
@@ -411,25 +394,22 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     paddingVertical: Spacing.sm + 2,
     borderRadius: BorderRadius.lg,
-    borderWidth: 2,
+    borderWidth: 1,
   },
-  
+
   viewButton: {
-    backgroundColor: Colors.primary[50],
-    borderColor: Colors.primary.main,
+    // Dynamic colors applied inline
   },
-  
+
   viewButtonText: {
-    color: Colors.primary.main,
     fontSize: Typography.sizes.sm,
     fontWeight: Typography.fontWeights.bold,
   },
-  
+
   deleteButton: {
-    backgroundColor: Colors.error + '10',
-    borderColor: Colors.error,
+    // Dynamic colors applied inline
   },
-  
+
   deleteButtonText: {
     color: Colors.error,
     fontSize: Typography.sizes.sm,

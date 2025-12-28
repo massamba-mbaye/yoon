@@ -1,0 +1,289 @@
+{
+  "users": [
+    {
+      "uid": "user_driver_001",
+      "name": "Mamadou Diallo",
+      "email": "mamadou@yoon.com",
+      "phone": "+221771234567",
+      "rating": 4.8,
+      "tripsCount": 12,
+      "verified": true,
+      "profileImageUrl": "",
+      "createdAt": "2024-11-16T10:00:00Z",
+      "updatedAt": "2024-11-16T14:30:00Z"
+    },
+    {
+      "uid": "user_driver_002",
+      "name": "Aïssatou Ba",
+      "email": "aissatou@yoon.com",
+      "phone": "+221775555555",
+      "rating": 4.5,
+      "tripsCount": 8,
+      "verified": true,
+      "profileImageUrl": "",
+      "createdAt": "2024-11-15T09:00:00Z",
+      "updatedAt": "2024-11-16T11:20:00Z"
+    },
+    {
+      "uid": "user_passenger_001",
+      "name": "Fatou Sane",
+      "email": "fatou@yoon.com",
+      "phone": "+221789876543",
+      "rating": 4.9,
+      "tripsCount": 25,
+      "verified": true,
+      "profileImageUrl": "",
+      "createdAt": "2024-10-01T08:00:00Z",
+      "updatedAt": "2024-11-16T13:45:00Z"
+    },
+    {
+      "uid": "user_passenger_002",
+      "name": "Ousmane Kone",
+      "email": "ousmane@yoon.com",
+      "phone": "+221765432109",
+      "rating": 4.6,
+      "tripsCount": 15,
+      "verified": true,
+      "profileImageUrl": "",
+      "createdAt": "2024-10-15T10:30:00Z",
+      "updatedAt": "2024-11-16T12:00:00Z"
+    },
+    {
+      "uid": "user_passenger_003",
+      "name": "Awa Diop",
+      "email": "awa@yoon.com",
+      "phone": "+221788888888",
+      "rating": 5.0,
+      "tripsCount": 20,
+      "verified": true,
+      "profileImageUrl": "",
+      "createdAt": "2024-10-20T14:15:00Z",
+      "updatedAt": "2024-11-16T15:30:00Z"
+    }
+  ],
+  "trips": [
+    {
+      "driverId": "user_driver_001",
+      "driverName": "Mamadou Diallo",
+      "driverRating": 4.8,
+      "driverTripsCount": 12,
+      "departure": "Dakar",
+      "destination": "Thiès",
+      "date": "2024-11-20",
+      "time": "14:30",
+      "price": 2500,
+      "totalSeats": 4,
+      "availableSeats": 2,
+      "bookedSeats": 2,
+      "status": "active",
+      "carModel": "Toyota Prius 2021",
+      "carColor": "Silver",
+      "licensePlate": "SN-123-ABC",
+      "description": "Trajet régulier, pas de bagages volumineux",
+      "createdAt": "2024-11-16T10:00:00Z",
+      "updatedAt": "2024-11-16T14:00:00Z"
+    },
+    {
+      "driverId": "user_driver_001",
+      "driverName": "Mamadou Diallo",
+      "driverRating": 4.8,
+      "driverTripsCount": 12,
+      "departure": "Thiès",
+      "destination": "Saint-Louis",
+      "date": "2024-11-21",
+      "time": "08:00",
+      "price": 5000,
+      "totalSeats": 5,
+      "availableSeats": 5,
+      "bookedSeats": 0,
+      "status": "active",
+      "carModel": "Toyota Prius 2021",
+      "carColor": "Silver",
+      "licensePlate": "SN-123-ABC",
+      "description": "Départ matinal, trajet long",
+      "createdAt": "2024-11-16T11:30:00Z",
+      "updatedAt": "2024-11-16T11:30:00Z"
+    },
+    {
+      "driverId": "user_driver_002",
+      "driverName": "Aïssatou Ba",
+      "driverRating": 4.5,
+      "driverTripsCount": 8,
+      "departure": "Dakar",
+      "destination": "Kaolack",
+      "date": "2024-11-20",
+      "time": "10:00",
+      "price": 7500,
+      "totalSeats": 3,
+      "availableSeats": 1,
+      "bookedSeats": 2,
+      "status": "active",
+      "carModel": "Hyundai i30 2022",
+      "carColor": "Black",
+      "licensePlate": "SN-456-DEF",
+      "description": "Trajet confortable, climatisation",
+      "createdAt": "2024-11-16T09:00:00Z",
+      "updatedAt": "2024-11-16T13:20:00Z"
+    },
+    {
+      "driverId": "user_driver_002",
+      "driverName": "Aïssatou Ba",
+      "driverRating": 4.5,
+      "driverTripsCount": 8,
+      "departure": "Kaolack",
+      "destination": "Dakar",
+      "date": "2024-11-22",
+      "time": "16:00",
+      "price": 7500,
+      "totalSeats": 3,
+      "availableSeats": 3,
+      "bookedSeats": 0,
+      "status": "active",
+      "carModel": "Hyundai i30 2022",
+      "carColor": "Black",
+      "licensePlate": "SN-456-DEF",
+      "description": "Retour de Kaolack",
+      "createdAt": "2024-11-16T09:30:00Z",
+      "updatedAt": "2024-11-16T09:30:00Z"
+    }
+  ],
+  "bookings": [
+    {
+      "tripId": "trip_001",
+      "passengerId": "user_passenger_001",
+      "driverId": "user_driver_001",
+      "seatsBooked": 1,
+      "pricePerSeat": 2500,
+      "totalPrice": 2500,
+      "status": "confirmed",
+      "createdAt": "2024-11-16T11:00:00Z",
+      "updatedAt": "2024-11-16T11:30:00Z"
+    },
+    {
+      "tripId": "trip_001",
+      "passengerId": "user_passenger_002",
+      "driverId": "user_driver_001",
+      "seatsBooked": 1,
+      "pricePerSeat": 2500,
+      "totalPrice": 2500,
+      "status": "confirmed",
+      "createdAt": "2024-11-16T11:15:00Z",
+      "updatedAt": "2024-11-16T11:45:00Z"
+    },
+    {
+      "tripId": "trip_003",
+      "passengerId": "user_passenger_003",
+      "driverId": "user_driver_002",
+      "seatsBooked": 2,
+      "pricePerSeat": 7500,
+      "totalPrice": 15000,
+      "status": "confirmed",
+      "createdAt": "2024-11-16T12:00:00Z",
+      "updatedAt": "2024-11-16T12:30:00Z"
+    }
+  ],
+  "bookingRequests": [
+    {
+      "tripId": "trip_002",
+      "driverId": "user_driver_001",
+      "senderId": "user_passenger_001",
+      "senderName": "Fatou Sane",
+      "senderPhone": "+221789876543",
+      "tripRoute": "Thiès → Saint-Louis",
+      "requestedSeats": 2,
+      "message": "Bonjour, je suis intéressée par votre trajet. Je suis très courtoise et respectueuse.",
+      "price": 5000,
+      "status": "pending",
+      "createdAt": "2024-11-16T12:30:00Z",
+      "updatedAt": "2024-11-16T12:30:00Z"
+    },
+    {
+      "tripId": "trip_002",
+      "driverId": "user_driver_001",
+      "senderId": "user_passenger_003",
+      "senderName": "Awa Diop",
+      "senderPhone": "+221788888888",
+      "tripRoute": "Thiès → Saint-Louis",
+      "requestedSeats": 1,
+      "message": "Salut, je peux venir avec vous?",
+      "price": 5000,
+      "status": "pending",
+      "createdAt": "2024-11-16T13:00:00Z",
+      "updatedAt": "2024-11-16T13:00:00Z"
+    }
+  ],
+  "conversations": [
+    {
+      "participantIds": ["user_driver_001", "user_passenger_001"],
+      "tripId": "trip_001",
+      "driverId": "user_driver_001",
+      "driverName": "Mamadou Diallo",
+      "passengerId": "user_passenger_001",
+      "passengerName": "Fatou Sane",
+      "lastMessage": "À demain matin!",
+      "lastMessageSenderId": "user_passenger_001",
+      "lastMessageTime": "2024-11-16T14:45:30Z",
+      "unreadCount": 0,
+      "createdAt": "2024-11-16T10:30:00Z",
+      "messages": [
+        {
+          "senderId": "user_driver_001",
+          "senderName": "Mamadou Diallo",
+          "content": "Bonjour, je suis d'accord avec votre demande",
+          "timestamp": "2024-11-16T11:00:00Z"
+        },
+        {
+          "senderId": "user_passenger_001",
+          "senderName": "Fatou Sane",
+          "content": "Merci beaucoup!",
+          "timestamp": "2024-11-16T11:30:00Z"
+        },
+        {
+          "senderId": "user_driver_001",
+          "senderName": "Mamadou Diallo",
+          "content": "Pas de problème, à demain à 14h30",
+          "timestamp": "2024-11-16T14:30:00Z"
+        },
+        {
+          "senderId": "user_passenger_001",
+          "senderName": "Fatou Sane",
+          "content": "À demain matin!",
+          "timestamp": "2024-11-16T14:45:30Z"
+        }
+      ]
+    },
+    {
+      "participantIds": ["user_driver_001", "user_passenger_002"],
+      "tripId": "trip_001",
+      "driverId": "user_driver_001",
+      "driverName": "Mamadou Diallo",
+      "passengerId": "user_passenger_002",
+      "passengerName": "Ousmane Kone",
+      "lastMessage": "Ça marche, à bientôt",
+      "lastMessageSenderId": "user_driver_001",
+      "lastMessageTime": "2024-11-16T14:20:00Z",
+      "unreadCount": 1,
+      "createdAt": "2024-11-16T10:45:00Z",
+      "messages": [
+        {
+          "senderId": "user_driver_001",
+          "senderName": "Mamadou Diallo",
+          "content": "Bienvenue à bord!",
+          "timestamp": "2024-11-16T11:15:00Z"
+        },
+        {
+          "senderId": "user_passenger_002",
+          "senderName": "Ousmane Kone",
+          "content": "Merci pour l'acceptation",
+          "timestamp": "2024-11-16T11:45:00Z"
+        },
+        {
+          "senderId": "user_driver_001",
+          "senderName": "Mamadou Diallo",
+          "content": "Ça marche, à bientôt",
+          "timestamp": "2024-11-16T14:20:00Z"
+        }
+      ]
+    }
+  ]
+}

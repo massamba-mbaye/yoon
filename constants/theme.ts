@@ -16,26 +16,26 @@ export const Colors = {
     100: '#DBEAFE',
     200: '#BFDBFE',
   },
-  
+
   secondary: {
     main: '#10B981', // Vert confiance/succès
     light: '#34D399',
     dark: '#059669',
   },
-  
+
   // Couleurs d'accentuation
   accent: {
     orange: '#F59E0B',
     purple: '#8B5CF6',
     pink: '#EC4899',
   },
-  
+
   // Couleurs fonctionnelles
   success: '#10B981',
   warning: '#F59E0B',
   error: '#EF4444',
   info: '#3B82F6',
-  
+
   // Nuances de gris
   gray: {
     50: '#F9FAFB',
@@ -49,7 +49,7 @@ export const Colors = {
     800: '#1F2937',
     900: '#111827',
   },
-  
+
   // Thèmes clair/sombre
   light: {
     background: '#FFFFFF',
@@ -59,8 +59,12 @@ export const Colors = {
     border: '#E5E7EB',
     card: '#FFFFFF',
     shadow: 'rgba(0, 0, 0, 0.1)',
+    tint: '#2563EB', // ✅ AJOUTÉ - Couleur de teinte pour les éléments actifs
+    icon: '#6B7280', // ✅ AJOUTÉ - Couleur par défaut des icônes
+    tabIconDefault: '#9CA3AF', // ✅ AJOUTÉ - Icônes de tab inactives
+    tabIconSelected: '#2563EB', // ✅ AJOUTÉ - Icônes de tab actives
   },
-  
+
   dark: {
     background: '#111827',
     backgroundSecondary: '#1F2937',
@@ -69,6 +73,10 @@ export const Colors = {
     border: '#374151',
     card: '#1F2937',
     shadow: 'rgba(0, 0, 0, 0.3)',
+    tint: '#60A5FA', // ✅ AJOUTÉ - Couleur de teinte pour mode sombre
+    icon: '#9CA3AF', // ✅ AJOUTÉ - Couleur par défaut des icônes en mode sombre
+    tabIconDefault: '#6B7280', // ✅ AJOUTÉ - Icônes de tab inactives en mode sombre
+    tabIconSelected: '#60A5FA', // ✅ AJOUTÉ - Icônes de tab actives en mode sombre
   },
 };
 
@@ -94,7 +102,7 @@ export const Typography = {
       bold: 'system-ui',
     },
   }),
-  
+
   sizes: {
     xs: 12,
     sm: 14,
@@ -106,13 +114,13 @@ export const Typography = {
     '4xl': 36,
     '5xl': 48,
   },
-  
+
   lineHeights: {
     tight: 1.2,
     normal: 1.5,
     relaxed: 1.75,
   },
-  
+
   fontWeights: {
     regular: '400' as const,
     medium: '500' as const,
@@ -143,45 +151,30 @@ export const BorderRadius = {
   full: 9999,
 };
 
-// Ombres
+// Ombres - Using boxShadow format
 export const Shadows = {
   none: {
-    shadowColor: 'transparent',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0,
-    shadowRadius: 0,
+    boxShadow: 'none',
     elevation: 0,
   },
-  
+
   sm: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    boxShadow: '0px 1px 2px rgba(0, 0, 0, 0.05)',
     elevation: 2,
   },
-  
+
   md: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
+    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.08)',
     elevation: 3,
   },
-  
+
   lg: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
+    boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.12)',
     elevation: 5,
   },
-  
+
   xl: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
+    boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.15)',
     elevation: 8,
   },
 };
@@ -193,7 +186,7 @@ export const Animations = {
     normal: 250,
     slow: 350,
   },
-  
+
   easing: {
     easeIn: 'ease-in',
     easeOut: 'ease-out',
@@ -208,7 +201,7 @@ export const Icons = {
   add: 'plus.circle.fill',
   profile: 'person.fill',
   back: 'chevron.left',
-  
+
   // Trajets
   car: 'car.fill',
   location: 'location.fill',
@@ -216,14 +209,14 @@ export const Icons = {
   clock: 'clock.fill',
   seat: 'chair.fill',
   star: 'star.fill',
-  
+
   // Actions
   share: 'square.and.arrow.up',
   phone: 'phone.fill',
   message: 'message.fill',
   checkmark: 'checkmark.circle.fill',
   xmark: 'xmark.circle.fill',
-  
+
   // Info
   info: 'info.circle.fill',
   warning: 'exclamationmark.triangle.fill',
@@ -237,6 +230,7 @@ export const IconSizes = {
   md: 24,
   lg: 28,
   xl: 32,
+  '2xl': 48,
 };
 
 // Export d'un thème par défaut
@@ -252,3 +246,7 @@ export const DefaultTheme = {
 };
 
 export type Theme = typeof DefaultTheme;
+
+// ✅ AJOUT : Types utilitaires pour le thème
+export type ColorScheme = 'light' | 'dark';
+export type ThemeColors = typeof Colors.light | typeof Colors.dark;

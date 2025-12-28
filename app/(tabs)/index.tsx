@@ -2,17 +2,19 @@ import { TripCard } from '@/components/TripCard';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { db } from '@/config/firebase';
 import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  View
+  View,
 } from 'react-native';
 
 interface Trip {
@@ -29,6 +31,8 @@ interface Trip {
 }
 
 export default function SearchScreen() {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? 'light'];
   const router = useRouter();
   const [departure, setDeparture] = useState('');
   const [destination, setDestination] = useState('');
@@ -36,40 +40,49 @@ export default function SearchScreen() {
   const [filteredTrips, setFilteredTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadTrips();
-    }, [])
-  );
-
-  const loadTrips = async () => {
+  const loadTrips = useCallback(async (): Promise<void> => {
     try {
       setLoading(true);
-      const querySnapshot = await getDocs(collection(db, 'trips'));
+
+      // Query only active trips with a limit for performance
+      const tripsQuery = query(
+        collection(db, 'trips'),
+        where('status', '==', 'active'),
+        orderBy('createdAt', 'desc'),
+        limit(50)
+      );
+
+      const querySnapshot = await getDocs(tripsQuery);
       const tripsData: Trip[] = [];
-      
-      querySnapshot.forEach((doc) => {
-        tripsData.push({
-          id: doc.id,
-          ...doc.data()
-        } as Trip);
+
+      querySnapshot.forEach(docSnapshot => {
+        const data = docSnapshot.data();
+        // Only add trips with required fields
+        if (data.departure && data.destination && data.driverName) {
+          tripsData.push({
+            id: docSnapshot.id,
+            ...data,
+          } as Trip);
+        }
       });
-      
+
       setAllTrips(tripsData);
-      
-      if (departure.trim() !== '' || destination.trim() !== '') {
-        handleSearch(tripsData);
-      } else {
-        setFilteredTrips(tripsData);
-      }
+      setFilteredTrips(tripsData);
     } catch (error) {
       console.error('Erreur lors du chargement des trajets:', error);
+      Alert.alert('Erreur', 'Impossible de charger les trajets. Veuillez réessayer.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const handleSearch = (trips = allTrips) => {
+  useFocusEffect(
+    useCallback(() => {
+      void loadTrips();
+    }, [loadTrips])
+  );
+
+  const handleSearch = (trips: Trip[] = allTrips): void => {
     let filtered = trips;
 
     if (departure.trim() !== '') {
@@ -87,58 +100,62 @@ export default function SearchScreen() {
     setFilteredTrips(filtered);
   };
 
-  const handleReset = () => {
+  const handleReset = (): void => {
     setDeparture('');
     setDestination('');
     setFilteredTrips(allTrips);
   };
 
-  const handleTripPress = (tripId: string) => {
+  const handleTripPress = (tripId: string): void => {
     router.push({
       pathname: '/trip-details',
-      params: { id: tripId }
+      params: { id: tripId },
     });
   };
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={Colors.primary.main} />
-        <Text style={styles.loadingText}>Chargement des trajets...</Text>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.tint} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+          Chargement des trajets...
+        </Text>
       </View>
     );
   }
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      showsVerticalScrollIndicator={false}
+    >
       {/* Header */}
       <View style={styles.header}>
-        <IconSymbol 
-          name="magnifyingglass" 
-          size={IconSizes.xl} 
-          color={Colors.primary.main} 
-        />
-        <Text style={styles.title}>Rechercher un trajet</Text>
-        <Text style={styles.subtitle}>
+        <IconSymbol name="magnifyingglass" size={IconSizes.xl} color={colors.tint} />
+        <Text style={[styles.title, { color: colors.text }]}>Rechercher un trajet</Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           Trouvez le covoiturage parfait pour votre voyage
         </Text>
       </View>
-      
+
       {/* Formulaire de recherche */}
-      <View style={styles.searchCard}>
+      <View style={[styles.searchCard, { backgroundColor: colors.card }]}>
         <View style={styles.inputGroup}>
           <View style={styles.inputLabelContainer}>
-            <IconSymbol 
-              name="location.fill" 
-              size={IconSizes.sm} 
-              color={Colors.primary.main} 
-            />
-            <Text style={styles.label}>Départ</Text>
+            <IconSymbol name="location.fill" size={IconSizes.sm} color={colors.tint} />
+            <Text style={[styles.label, { color: colors.text }]}>Départ</Text>
           </View>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              {
+                borderColor: colors.border,
+                color: colors.text,
+                backgroundColor: colors.background,
+              },
+            ]}
             placeholder="Ex: Dakar"
-            placeholderTextColor={Colors.gray[400]}
+            placeholderTextColor={colors.textSecondary}
             value={departure}
             onChangeText={setDeparture}
           />
@@ -146,105 +163,74 @@ export default function SearchScreen() {
 
         <View style={styles.inputGroup}>
           <View style={styles.inputLabelContainer}>
-            <IconSymbol 
-              name="location.fill" 
-              size={IconSizes.sm} 
-              color={Colors.secondary.main} 
-            />
-            <Text style={styles.label}>Destination</Text>
+            <IconSymbol name="location.fill" size={IconSizes.sm} color={Colors.secondary.main} />
+            <Text style={[styles.label, { color: colors.text }]}>Destination</Text>
           </View>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              {
+                borderColor: colors.border,
+                color: colors.text,
+                backgroundColor: colors.background,
+              },
+            ]}
             placeholder="Ex: Thiès"
-            placeholderTextColor={Colors.gray[400]}
+            placeholderTextColor={colors.textSecondary}
             value={destination}
             onChangeText={setDestination}
           />
         </View>
 
-        <View style={styles.buttonContainer}>
-          <TouchableOpacity 
-            style={[styles.button, styles.searchButton]} 
+        <View style={styles.buttonGroup}>
+          <TouchableOpacity
+            style={styles.searchButton}
             onPress={() => handleSearch()}
             activeOpacity={0.7}
           >
-            <IconSymbol 
-              name="magnifyingglass" 
-              size={IconSizes.sm} 
-              color={Colors.light.background} 
-            />
-            <Text style={styles.buttonText}>Rechercher</Text>
+            <Text style={styles.searchButtonText}>Rechercher</Text>
           </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={[styles.button, styles.resetButton]} 
+          <TouchableOpacity
+            style={[
+              styles.resetButton,
+              { backgroundColor: colorScheme === 'dark' ? Colors.gray[700] : Colors.gray[200] },
+            ]}
             onPress={handleReset}
             activeOpacity={0.7}
           >
-            <IconSymbol 
-              name="arrow.right" 
-              size={IconSizes.sm} 
-              color={Colors.primary.main} 
-            />
-            <Text style={styles.resetButtonText}>Réinitialiser</Text>
+            <Text
+              style={[
+                styles.resetButtonText,
+                { color: colorScheme === 'dark' ? Colors.gray[300] : Colors.gray[700] },
+              ]}
+            >
+              Réinitialiser
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Résultats */}
-      <View style={styles.resultsContainer}>
-        <View style={styles.resultsHeader}>
-          <Text style={styles.resultsTitle}>
-            {filteredTrips.length} trajet{filteredTrips.length > 1 ? 's' : ''} disponible{filteredTrips.length > 1 ? 's' : ''}
+      {/* Liste des trajets */}
+      {filteredTrips.length > 0 ? (
+        <View style={styles.tripsSection}>
+          <Text style={[styles.resultsCount, { color: colors.textSecondary }]}>
+            {filteredTrips.length} trajet{filteredTrips.length > 1 ? 's' : ''} trouvé
+            {filteredTrips.length > 1 ? 's' : ''}
           </Text>
-          {filteredTrips.length > 0 && (
-            <View style={styles.resultsBadge}>
-              <IconSymbol 
-                name="checkmark.circle.fill" 
-                size={IconSizes.sm} 
-                color={Colors.secondary.main} 
-              />
-            </View>
-          )}
+          {filteredTrips.map(trip => (
+            <TripCard key={trip.id} trip={trip} onPress={() => handleTripPress(trip.id)} />
+          ))}
         </View>
-        
-        {filteredTrips.length === 0 ? (
-          <View style={styles.emptyState}>
-            <View style={styles.emptyIconContainer}>
-              <IconSymbol 
-                name="magnifyingglass" 
-                size={IconSizes.xl * 2} 
-                color={Colors.gray[300]} 
-              />
-            </View>
-            <Text style={styles.emptyText}>Aucun trajet trouvé</Text>
-            <Text style={styles.emptySubtext}>
-              Essayez avec d'autres villes ou réinitialisez la recherche
-            </Text>
-            <TouchableOpacity 
-              style={styles.emptyButton}
-              onPress={handleReset}
-            >
-              <Text style={styles.emptyButtonText}>Afficher tous les trajets</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          filteredTrips.map(trip => (
-            <TripCard 
-              key={trip.id} 
-              trip={{
-                ...trip,
-                driver: {
-                  name: trip.driverName,
-                  rating: trip.driverRating,
-                  tripsCount: trip.driverTripsCount
-                }
-              }} 
-              onPress={() => handleTripPress(trip.id)}
-            />
-          ))
-        )}
-      </View>
+      ) : (
+        <View style={styles.emptyState}>
+          <IconSymbol name="car" size={IconSizes['2xl']} color={colors.textSecondary} />
+          <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
+            {allTrips.length === 0
+              ? 'Aucun trajet disponible pour le moment'
+              : 'Aucun trajet ne correspond à votre recherche'}
+          </Text>
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -252,190 +238,122 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.backgroundSecondary,
   },
-  
+
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: Colors.light.backgroundSecondary,
   },
-  
+
   loadingText: {
     marginTop: Spacing.md,
     fontSize: Typography.sizes.base,
-    color: Colors.gray[600],
   },
-  
-  // Header
+
   header: {
-    padding: Spacing.xl,
-    paddingTop: Spacing['2xl'] + 20,
-    paddingBottom: Spacing.lg,
     alignItems: 'center',
+    paddingVertical: Spacing['2xl'],
+    paddingHorizontal: Spacing.lg,
   },
-  
+
   title: {
-    fontSize: Typography.sizes['3xl'],
+    fontSize: Typography.sizes['2xl'],
     fontWeight: Typography.fontWeights.bold,
-    color: Colors.gray[900],
     marginTop: Spacing.md,
-    marginBottom: Spacing.xs,
+    marginBottom: Spacing.sm,
   },
-  
+
   subtitle: {
     fontSize: Typography.sizes.base,
-    color: Colors.gray[600],
     textAlign: 'center',
   },
-  
-  // Search Card
+
   searchCard: {
-    backgroundColor: Colors.light.card,
     marginHorizontal: Spacing.lg,
-    marginBottom: Spacing.lg,
     padding: Spacing.lg,
     borderRadius: BorderRadius.xl,
     ...Shadows.md,
   },
-  
+
   inputGroup: {
     marginBottom: Spacing.md,
   },
-  
+
   inputLabelContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
     marginBottom: Spacing.sm,
   },
-  
+
   label: {
-    fontSize: Typography.sizes.sm,
-    fontWeight: Typography.fontWeights.semibold,
-    color: Colors.gray[700],
-  },
-  
-  input: {
-    borderWidth: 2,
-    borderColor: Colors.gray[200],
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
     fontSize: Typography.sizes.base,
-    color: Colors.gray[900],
-    backgroundColor: Colors.light.background,
+    fontWeight: Typography.fontWeights.semibold,
+    marginLeft: Spacing.sm,
   },
-  
-  buttonContainer: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-    marginTop: Spacing.sm,
-  },
-  
-  button: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.xs,
-    padding: Spacing.md,
+
+  input: {
+    borderWidth: 1,
     borderRadius: BorderRadius.lg,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    fontSize: Typography.sizes.base,
   },
-  
+
+  buttonGroup: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+    marginTop: Spacing.lg,
+  },
+
   searchButton: {
+    flex: 1,
+    paddingVertical: Spacing.md,
     backgroundColor: Colors.primary.main,
-    ...Shadows.md,
+    borderRadius: BorderRadius.lg,
+    alignItems: 'center',
   },
-  
-  resetButton: {
-    backgroundColor: Colors.light.background,
-    borderWidth: 2,
-    borderColor: Colors.primary.main,
-  },
-  
-  buttonText: {
+
+  searchButtonText: {
     color: Colors.light.background,
     fontSize: Typography.sizes.base,
     fontWeight: Typography.fontWeights.bold,
   },
-  
-  resetButtonText: {
-    color: Colors.primary.main,
-    fontSize: Typography.sizes.base,
-    fontWeight: Typography.fontWeights.bold,
-  },
-  
-  // Results
-  resultsContainer: {
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing['2xl'],
-  },
-  
-  resultsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.md,
-  },
-  
-  resultsTitle: {
-    fontSize: Typography.sizes.xl,
-    fontWeight: Typography.fontWeights.bold,
-    color: Colors.gray[900],
-  },
-  
-  resultsBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Colors.secondary.light,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  
-  // Empty State
-  emptyState: {
-    padding: Spacing.xl,
-    alignItems: 'center',
-    marginTop: Spacing['2xl'],
-  },
-  
-  emptyIconContainer: {
-    width: 120,
-    height: 120,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Colors.gray[100],
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.lg,
-  },
-  
-  emptyText: {
-    fontSize: Typography.sizes.xl,
-    fontWeight: Typography.fontWeights.bold,
-    color: Colors.gray[700],
-    marginBottom: Spacing.xs,
-  },
-  
-  emptySubtext: {
-    fontSize: Typography.sizes.base,
-    color: Colors.gray[500],
-    textAlign: 'center',
-    marginBottom: Spacing.lg,
-    lineHeight: Typography.lineHeights.relaxed * Typography.sizes.base,
-  },
-  
-  emptyButton: {
-    backgroundColor: Colors.primary.main,
-    paddingHorizontal: Spacing.xl,
+
+  resetButton: {
+    flex: 1,
     paddingVertical: Spacing.md,
     borderRadius: BorderRadius.lg,
+    alignItems: 'center',
   },
-  
-  emptyButtonText: {
-    color: Colors.light.background,
+
+  resetButtonText: {
     fontSize: Typography.sizes.base,
     fontWeight: Typography.fontWeights.bold,
+  },
+
+  tripsSection: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.lg,
+  },
+
+  resultsCount: {
+    fontSize: Typography.sizes.base,
+    fontWeight: Typography.fontWeights.semibold,
+    marginBottom: Spacing.md,
+  },
+
+  emptyState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing['2xl'],
+  },
+
+  emptyStateText: {
+    fontSize: Typography.sizes.base,
+    textAlign: 'center',
+    marginTop: Spacing.md,
   },
 });

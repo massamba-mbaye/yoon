@@ -64,7 +64,8 @@
         {
           "faceIDPermission": "Permettre à Yoon d'utiliser Face ID pour une connexion rapide et sécurisée"
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

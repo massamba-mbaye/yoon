@@ -41,3 +41,45 @@ app-example
 # generated native folders
 /ios
 /android
+
+# Expo
+.expo/
+.expo-shared/
+dist/
+web-build/
+expo-env.d.ts
+
+# Dependencies
+node_modules/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Build
+*.native.js
+ios/
+android/
+
+# Testing
+coverage/
+
+# Misc
+.eslintcacheserviceAccountKey.json

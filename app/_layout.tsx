@@ -1,47 +1,110 @@
 import { auth } from '@/config/firebase';
 import { registerForPushNotificationsAsync } from '@/config/notifications';
+import { ThemeProvider } from '@/contexts/ThemeContext';
 import { AuthService } from '@/services/authService';
 import * as Notifications from 'expo-notifications';
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, User } from 'firebase/auth';
 import { useEffect, useRef, useState } from 'react';
+
+// ===== TYPES POUR LES NOTIFICATIONS =====
+interface NotificationData {
+  screen?: string;
+  [key: string]: unknown;
+}
+
+interface NotificationContent {
+  data: NotificationData;
+}
+
+interface NotificationRequest {
+  content: NotificationContent;
+}
+
+interface NotificationObject {
+  request: NotificationRequest;
+}
+
+interface NotificationResponse {
+  notification: NotificationObject;
+}
+
+// ===== LISTE DES ÉCRANS VALIDES =====
+const VALID_SCREENS = [
+  '/(tabs)',
+  '/auth',
+  '/trip-details',
+  '/my-bookings',
+  '/my-trips',
+  '/trip-passengers',
+  '/pin-entry',
+  '/pin-setup',
+] as const;
+
+type ValidScreen = (typeof VALID_SCREENS)[number];
+
+// ===== FONCTION DE VALIDATION =====
+function isValidScreen(screen: unknown): screen is ValidScreen {
+  return typeof screen === 'string' && VALID_SCREENS.includes(screen as ValidScreen);
+}
 
 export default function RootLayout() {
   const [initializing, setInitializing] = useState(true);
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState<User | null>(null);
   const router = useRouter();
   const segments = useSegments();
   const notificationListener = useRef<Notifications.Subscription | null>(null);
   const responseListener = useRef<Notifications.Subscription | null>(null);
 
+  // ===== GESTION DE L'AUTHENTIFICATION =====
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user: any) => {
-      setUser(user);
+    const unsubscribe = onAuthStateChanged(auth, async currentUser => {
+      setUser(currentUser);
       setInitializing(false);
 
       // Enregistrer pour les notifications si connecté
-      if (user) {
-        await registerForPushNotificationsAsync(user.uid);
+      if (currentUser) {
+        try {
+          await registerForPushNotificationsAsync(currentUser.uid);
+        } catch (error) {
+          console.error("Erreur lors de l'enregistrement des notifications:", error);
+        }
       }
     });
 
     return unsubscribe;
   }, []);
 
-  // Écouter les notifications
+  // ===== GESTION DES NOTIFICATIONS =====
   useEffect(() => {
+    // Écoute des notifications reçues
     notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
       console.log('Notification reçue:', notification);
     });
 
-    responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
-      console.log('Notification cliquée:', response);
-      const data = response.notification.request.content.data;
-      if (data.screen) {
-        router.push(data.screen as any);
-      }
-    });
+    // Écoute des réponses aux notifications (clic)
+    responseListener.current = Notifications.addNotificationResponseReceivedListener(
+      (response: NotificationResponse) => {
+        console.log('Notification cliquée:', response);
 
+        const data = response.notification.request.content.data;
+
+        // ✅ Vérification stricte de l'existence et du type de 'screen'
+        if (data && typeof data === 'object' && 'screen' in data) {
+          const screenName = data.screen;
+
+          // ✅ Validation que l'écran est valide
+          if (isValidScreen(screenName)) {
+            router.push(screenName);
+          } else {
+            console.warn('Écran invalide dans la notification:', screenName);
+            router.push('/(tabs)'); // Fallback sécurisé
+          }
+        }
+      }
+    );
+
+    // ✅ NETTOYAGE DES LISTENERS - MÉTHODE CORRIGÉE
     return () => {
       if (notificationListener.current) {
         notificationListener.current.remove();
@@ -50,79 +113,104 @@ export default function RootLayout() {
         responseListener.current.remove();
       }
     };
-  }, []);
+  }, [router]);
 
-  const checkPinAndRedirect = async () => {
-    const hasPin = await AuthService.hasPin();
-    
-    if (hasPin) {
-      router.replace('/pin-entry' as any);
-    } else {
-      router.replace('/auth' as any);
-    }
-  };
-
+  // ===== GESTION DE LA NAVIGATION =====
   useEffect(() => {
     if (initializing) return;
 
+    const checkPinAndRedirect = async (): Promise<void> => {
+      try {
+        const hasPin = await AuthService.hasPin();
+
+        if (hasPin) {
+          router.replace('/pin-entry');
+        } else {
+          router.replace('/auth');
+        }
+      } catch (error) {
+        console.error('Erreur lors de la vérification du PIN:', error);
+        router.replace('/auth'); // Fallback sécurisé
+      }
+    };
+
     const inAuthGroup = segments[0] === '(tabs)';
+    const currentScreen = segments[0];
+
+    // Liste des écrans qui ne nécessitent pas de redirection
+    const noRedirectScreens = [
+      'trip-details',
+      'my-trips',
+      'my-bookings',
+      'trip-passengers',
+      'pin-setup',
+      'pin-entry',
+    ];
 
     if (!user && inAuthGroup) {
-      // Vérifier si un PIN existe
-      checkPinAndRedirect();
-    } else if (user && !inAuthGroup && segments[0] !== 'trip-details' && segments[0] !== 'my-trips' && segments[0] !== 'my-bookings' && segments[0] !== 'trip-passengers' && segments[0] !== 'pin-setup' && segments[0] !== 'pin-entry') {
+      // Utilisateur non connecté essaie d'accéder aux tabs
+      void checkPinAndRedirect();
+    } else if (
+      user &&
+      !inAuthGroup &&
+      currentScreen &&
+      !noRedirectScreens.includes(currentScreen)
+    ) {
+      // Utilisateur connecté sur un écran non autorisé
       router.replace('/(tabs)');
     }
-  }, [user, segments, initializing]);
+  }, [user, segments, initializing, router]);
 
   return (
-    <Stack>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="auth" options={{ headerShown: false }} />
-      
-      <Stack.Screen 
-        name="pin-entry" 
-        options={{ 
-          headerShown: false,
-          gestureEnabled: false,
-        }} 
-      />
-      <Stack.Screen 
-        name="pin-setup" 
-        options={{ 
-          headerShown: false,
-          gestureEnabled: false,
-        }} 
-      />
-      
-      <Stack.Screen 
-        name="trip-details" 
-        options={{ 
-          headerShown: false,
-          presentation: 'card'
-        }} 
-      />
-      <Stack.Screen 
-        name="my-bookings" 
-        options={{ 
-          headerShown: false,
-          presentation: 'card'
-        }} 
-      />
-      <Stack.Screen 
-        name="my-trips" 
-        options={{ 
-          headerShown: false,
-          presentation: 'card'
-        }} 
-      />
-      <Stack.Screen 
-        name="trip-passengers" 
-        options={{ 
-          headerShown: false,
-          presentation: 'card'
-        }} 
-      />
-    </Stack>
+    <ThemeProvider>
+      <Stack>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="auth" options={{ headerShown: false }} />
+
+        <Stack.Screen
+          name="pin-entry"
+          options={{
+            headerShown: false,
+            gestureEnabled: false,
+          }}
+        />
+        <Stack.Screen
+          name="pin-setup"
+          options={{
+            headerShown: false,
+            gestureEnabled: false,
+          }}
+        />
+
+        <Stack.Screen
+          name="trip-details"
+          options={{
+            headerShown: false,
+            presentation: 'card',
+          }}
+        />
+        <Stack.Screen
+          name="my-bookings"
+          options={{
+            headerShown: false,
+            presentation: 'card',
+          }}
+        />
+        <Stack.Screen
+          name="my-trips"
+          options={{
+            headerShown: false,
+            presentation: 'card',
+          }}
+        />
+        <Stack.Screen
+          name="trip-passengers"
+          options={{
+            headerShown: false,
+            presentation: 'card',
+          }}
+        />
+      </Stack>
+    </ThemeProvider>
   );
 }

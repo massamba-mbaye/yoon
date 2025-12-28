@@ -15,7 +15,12 @@ export default function TabLayout() {
         tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
         headerShown: false,
         tabBarButton: HapticTab,
-      }}>
+        tabBarStyle: {
+          backgroundColor: Colors[colorScheme ?? 'light'].card,
+          borderTopColor: Colors[colorScheme ?? 'light'].border,
+        },
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
@@ -29,6 +34,14 @@ export default function TabLayout() {
         options={{
           title: 'Publier',
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="plus.circle.fill" color={color} />,
+        }}
+      />
+
+      <Tabs.Screen
+        name="mes-trajets"
+        options={{
+          title: 'Mes Trajets',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="calendar" color={color} />,
         }}
       />
 
