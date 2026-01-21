@@ -321,7 +321,13 @@ export default function SearchScreen() {
               <View style={styles.summaryRow}>
                 <IconSymbol name="location.fill" size={IconSizes.sm} color={Colors.primary.main} />
                 <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>De:</Text>
-                <Text style={[styles.summaryValue, { color: colors.text }]}>{departure}</Text>
+                <Text
+                  style={[styles.summaryValue, { color: colors.text }]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {departure}
+                </Text>
               </View>
 
               <View style={styles.summaryRow}>
@@ -331,7 +337,13 @@ export default function SearchScreen() {
                   color={Colors.secondary.main}
                 />
                 <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>À:</Text>
-                <Text style={[styles.summaryValue, { color: colors.text }]}>{destination}</Text>
+                <Text
+                  style={[styles.summaryValue, { color: colors.text }]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {destination}
+                </Text>
               </View>
 
               {searchSummary.distance && (

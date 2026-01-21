@@ -62,7 +62,13 @@ export function TripCard({ trip, onPress, dropOffDistance }: TripCardProps) {
             ]}
           >
             <IconSymbol name="location.fill" size={IconSizes.xs} color={Colors.primary.main} />
-            <Text style={[styles.cityText, { color: colors.text }]}>{trip.departure}</Text>
+            <Text
+              style={[styles.cityText, { color: colors.text }]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {trip.departure}
+            </Text>
           </View>
 
           <View style={styles.arrowContainer}>
@@ -76,7 +82,13 @@ export function TripCard({ trip, onPress, dropOffDistance }: TripCardProps) {
             ]}
           >
             <IconSymbol name="location.fill" size={IconSizes.xs} color={Colors.secondary.main} />
-            <Text style={[styles.cityText, { color: colors.text }]}>{trip.destination}</Text>
+            <Text
+              style={[styles.cityText, { color: colors.text }]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {trip.destination}
+            </Text>
           </View>
         </View>
 
@@ -248,7 +260,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.xs,
     borderRadius: BorderRadius.md,
-    gap: 4,
+    gap: Spacing.xs,
   },
 
   cityText: {
@@ -273,7 +285,7 @@ const styles = StyleSheet.create({
   priceCurrency: {
     fontSize: Typography.sizes.xs,
     fontWeight: Typography.fontWeights.medium,
-    marginTop: -4,
+    marginTop: -Spacing.xs,
   },
 
   // Séparateur
@@ -292,7 +304,7 @@ const styles = StyleSheet.create({
   detailItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing.sm,
   },
 
   detailText: {
@@ -360,13 +372,13 @@ const styles = StyleSheet.create({
   driverStats: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing.sm,
   },
 
   statItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: Spacing.xs,
   },
 
   statText: {

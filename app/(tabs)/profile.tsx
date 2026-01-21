@@ -348,8 +348,20 @@ export default function ProfileScreen() {
                 )}
               </View>
 
-              <Text style={[styles.name, { color: colors.background }]}>{userData.name}</Text>
-              <Text style={[styles.email, { color: colors.background }]}>{userData.email}</Text>
+              <Text
+                style={[styles.name, { color: colors.background }]}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {userData.name}
+              </Text>
+              <Text
+                style={[styles.email, { color: colors.background }]}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {userData.email}
+              </Text>
             </View>
           </View>
 
@@ -1066,7 +1078,7 @@ const styles = StyleSheet.create({
   },
 
   avatarText: {
-    fontSize: Typography.sizes['4xl'],
+    fontSize: Typography.sizes['3xl'],
     fontWeight: Typography.fontWeights.bold,
     color: Colors.primary.dark,
   },
@@ -1076,14 +1088,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     right: 0,
     borderRadius: BorderRadius.full,
-    padding: Spacing.xs / 2,
+    padding: 2,
   },
 
   name: {
     fontSize: Typography.sizes['2xl'],
     fontWeight: Typography.fontWeights.bold,
     color: '#FFFFFF',
-    marginBottom: Spacing.xs / 2,
+    marginBottom: Spacing.xs,
   },
 
   email: {
@@ -1122,7 +1134,7 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: Typography.sizes['3xl'],
     fontWeight: Typography.fontWeights.bold,
-    marginBottom: Spacing.xs / 2,
+    marginBottom: Spacing.xs,
   },
 
   statLabel: {
@@ -1262,7 +1274,7 @@ const styles = StyleSheet.create({
 
   settingDivider: {
     height: 1,
-    marginVertical: Spacing.xs / 2,
+    marginVertical: Spacing.xs,
   },
 
   // Logout

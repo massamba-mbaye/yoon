@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -21,6 +22,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function PublishScreen() {
   const colorScheme = useColorScheme();
@@ -210,250 +212,263 @@ export default function PublishScreen() {
   };
 
   return (
-    <ScrollView
+    <SafeAreaView
+      edges={['top']}
       style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}
-      showsVerticalScrollIndicator={false}
     >
-      {/* Header */}
-      <View style={styles.header}>
-        <IconSymbol name="plus.circle.fill" size={IconSizes.xl} color={colors.tint} />
-        <Text style={[styles.title, { color: colors.text }]}>Publier un trajet</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          Partagez votre véhicule et économisez sur vos frais
-        </Text>
-      </View>
-
-      {/* Formulaire */}
-      <View style={[styles.form, { backgroundColor: colors.card }]}>
-        {/* Départ */}
-        <View style={[styles.inputGroup, styles.autocompleteWrapper1]}>
-          <LocationAutocompleteInput
-            label="Ville de départ *"
-            placeholder="Ex: Dakar"
-            value={departure}
-            onLocationSelect={handleDepartureSelect}
-            iconName="location.fill"
-            iconColor={colors.tint}
-            showCurrentLocation={true}
-          />
-        </View>
-
-        {/* Destination */}
-        <View style={[styles.inputGroup, styles.autocompleteWrapper2]}>
-          <LocationAutocompleteInput
-            label="Ville d'arrivée *"
-            placeholder="Ex: Thiès"
-            value={destination}
-            onLocationSelect={handleDestinationSelect}
-            iconName="location.fill"
-            iconColor={Colors.secondary.main}
-            showCurrentLocation={false}
-          />
-        </View>
-
-        {/* Date */}
-        <View style={styles.inputGroup}>
-          <View style={styles.labelContainer}>
-            <IconSymbol name="calendar" size={IconSizes.sm} color={colors.icon} />
-            <Text style={[styles.label, { color: colors.text }]}>Date du voyage</Text>
-            <Text style={styles.required}>*</Text>
-          </View>
-          <TouchableOpacity
-            style={[
-              styles.dateButton,
-              { borderColor: colors.border, backgroundColor: colors.background },
-            ]}
-            onPress={() => setShowDatePicker(true)}
-            disabled={loading}
-          >
-            <Text style={[styles.dateButtonText, { color: colors.text }]}>{formatDate(date)}</Text>
-            <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.textSecondary} />
-          </TouchableOpacity>
-
-          {showDatePicker && (
-            <DateTimePicker
-              value={date}
-              mode="date"
-              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-              onChange={onDateChange}
-              minimumDate={new Date()}
-            />
-          )}
-        </View>
-
-        {/* Heure */}
-        <View style={styles.inputGroup}>
-          <View style={styles.labelContainer}>
-            <IconSymbol name="clock.fill" size={IconSizes.sm} color={colors.icon} />
-            <Text style={[styles.label, { color: colors.text }]}>Heure de départ</Text>
-            <Text style={styles.required}>*</Text>
-          </View>
-          <TouchableOpacity
-            style={[
-              styles.dateButton,
-              { borderColor: colors.border, backgroundColor: colors.background },
-            ]}
-            onPress={() => setShowTimePicker(true)}
-            disabled={loading}
-          >
-            <Text style={[styles.dateButtonText, { color: colors.text }]}>{formatTime(time)}</Text>
-            <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.textSecondary} />
-          </TouchableOpacity>
-
-          {showTimePicker && (
-            <DateTimePicker
-              value={time}
-              mode="time"
-              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-              onChange={onTimeChange}
-              is24Hour={true}
-            />
-          )}
-        </View>
-
-        {/* Prix calculé automatiquement */}
-        <View style={styles.inputGroup}>
-          <View style={styles.labelContainer}>
-            <Text
-              style={[
-                styles.priceIcon,
-                {
-                  color: colors.text,
-                  backgroundColor: colorScheme === 'dark' ? Colors.gray[700] : Colors.gray[100],
-                },
-              ]}
-            >
-              CFA
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+      >
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {/* Header */}
+          <View style={styles.header}>
+            <IconSymbol name="plus.circle.fill" size={IconSizes.xl} color={colors.tint} />
+            <Text style={[styles.title, { color: colors.text }]}>Publier un trajet</Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+              Partagez votre véhicule et économisez sur vos frais
             </Text>
-            <Text style={[styles.label, { color: colors.text }]}>Prix par passager</Text>
           </View>
 
-          {calculating ? (
-            <View style={[styles.calculatingCard, { backgroundColor: colors.background }]}>
-              <ActivityIndicator size="small" color={colors.tint} />
-              <Text style={[styles.calculatingText, { color: colors.textSecondary }]}>
-                Calcul du prix en cours...
-              </Text>
+          {/* Formulaire */}
+          <View style={[styles.form, { backgroundColor: colors.card }]}>
+            {/* Départ */}
+            <View style={[styles.inputGroup, styles.autocompleteWrapper1]}>
+              <LocationAutocompleteInput
+                label="Ville de départ *"
+                placeholder="Ex: Dakar"
+                value={departure}
+                onLocationSelect={handleDepartureSelect}
+                iconName="location.fill"
+                iconColor={colors.tint}
+                showCurrentLocation={true}
+              />
             </View>
-          ) : calculatedPrice ? (
-            <View
-              style={[
-                styles.priceCard,
-                {
-                  backgroundColor: Colors.primary.main + (colorScheme === 'dark' ? '20' : '10'),
-                  borderColor: Colors.primary.main + (colorScheme === 'dark' ? '40' : '30'),
-                },
-              ]}
-            >
-              <View style={styles.priceCardContent}>
-                <IconSymbol name="star.fill" size={IconSizes.md} color={Colors.primary.main} />
-                <View style={styles.priceInfo}>
-                  <Text style={[styles.priceAmount, { color: colors.text }]}>
-                    {calculatedPrice.toLocaleString('fr-FR')} FCFA
-                  </Text>
-                  {calculatedDistance && (
-                    <Text style={[styles.priceDistance, { color: colors.textSecondary }]}>
-                      Basé sur {Math.round(calculatedDistance)} km
-                    </Text>
-                  )}
-                </View>
-                <View style={[styles.autoBadge, { backgroundColor: Colors.primary.main }]}>
-                  <Text style={styles.autoBadgeText}>AUTO</Text>
-                </View>
+
+            {/* Destination */}
+            <View style={[styles.inputGroup, styles.autocompleteWrapper2]}>
+              <LocationAutocompleteInput
+                label="Ville d'arrivée *"
+                placeholder="Ex: Thiès"
+                value={destination}
+                onLocationSelect={handleDestinationSelect}
+                iconName="location.fill"
+                iconColor={Colors.secondary.main}
+                showCurrentLocation={false}
+              />
+            </View>
+
+            {/* Date */}
+            <View style={styles.inputGroup}>
+              <View style={styles.labelContainer}>
+                <IconSymbol name="calendar" size={IconSizes.sm} color={colors.icon} />
+                <Text style={[styles.label, { color: colors.text }]}>Date du voyage</Text>
+                <Text style={styles.required}>*</Text>
               </View>
+              <TouchableOpacity
+                style={[
+                  styles.dateButton,
+                  { borderColor: colors.border, backgroundColor: colors.background },
+                ]}
+                onPress={() => setShowDatePicker(true)}
+                disabled={loading}
+              >
+                <Text style={[styles.dateButtonText, { color: colors.text }]}>
+                  {formatDate(date)}
+                </Text>
+                <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.textSecondary} />
+              </TouchableOpacity>
+
+              {showDatePicker && (
+                <DateTimePicker
+                  value={date}
+                  mode="date"
+                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                  onChange={onDateChange}
+                  minimumDate={new Date()}
+                />
+              )}
             </View>
-          ) : (
-            <View
-              style={[
-                styles.nopriceCard,
-                {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.noPriceText, { color: colors.textSecondary }]}>
-                Sélectionnez les villes de départ et d&apos;arrivée pour calculer le prix
+
+            {/* Heure */}
+            <View style={styles.inputGroup}>
+              <View style={styles.labelContainer}>
+                <IconSymbol name="clock.fill" size={IconSizes.sm} color={colors.icon} />
+                <Text style={[styles.label, { color: colors.text }]}>Heure de départ</Text>
+                <Text style={styles.required}>*</Text>
+              </View>
+              <TouchableOpacity
+                style={[
+                  styles.dateButton,
+                  { borderColor: colors.border, backgroundColor: colors.background },
+                ]}
+                onPress={() => setShowTimePicker(true)}
+                disabled={loading}
+              >
+                <Text style={[styles.dateButtonText, { color: colors.text }]}>
+                  {formatTime(time)}
+                </Text>
+                <IconSymbol name="chevron.right" size={IconSizes.sm} color={colors.textSecondary} />
+              </TouchableOpacity>
+
+              {showTimePicker && (
+                <DateTimePicker
+                  value={time}
+                  mode="time"
+                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                  onChange={onTimeChange}
+                  is24Hour={true}
+                />
+              )}
+            </View>
+
+            {/* Prix calculé automatiquement */}
+            <View style={styles.inputGroup}>
+              <View style={styles.labelContainer}>
+                <Text
+                  style={[
+                    styles.priceIcon,
+                    {
+                      color: colors.text,
+                      backgroundColor: colorScheme === 'dark' ? Colors.gray[700] : Colors.gray[100],
+                    },
+                  ]}
+                >
+                  CFA
+                </Text>
+                <Text style={[styles.label, { color: colors.text }]}>Prix par passager</Text>
+              </View>
+
+              {calculating ? (
+                <View style={[styles.calculatingCard, { backgroundColor: colors.background }]}>
+                  <ActivityIndicator size="small" color={colors.tint} />
+                  <Text style={[styles.calculatingText, { color: colors.textSecondary }]}>
+                    Calcul du prix en cours...
+                  </Text>
+                </View>
+              ) : calculatedPrice ? (
+                <View
+                  style={[
+                    styles.priceCard,
+                    {
+                      backgroundColor: Colors.primary.main + (colorScheme === 'dark' ? '20' : '10'),
+                      borderColor: Colors.primary.main + (colorScheme === 'dark' ? '40' : '30'),
+                    },
+                  ]}
+                >
+                  <View style={styles.priceCardContent}>
+                    <IconSymbol name="star.fill" size={IconSizes.md} color={Colors.primary.main} />
+                    <View style={styles.priceInfo}>
+                      <Text style={[styles.priceAmount, { color: colors.text }]}>
+                        {calculatedPrice.toLocaleString('fr-FR')} FCFA
+                      </Text>
+                      {calculatedDistance && (
+                        <Text style={[styles.priceDistance, { color: colors.textSecondary }]}>
+                          Basé sur {Math.round(calculatedDistance)} km
+                        </Text>
+                      )}
+                    </View>
+                    <View style={[styles.autoBadge, { backgroundColor: Colors.primary.main }]}>
+                      <Text style={styles.autoBadgeText}>AUTO</Text>
+                    </View>
+                  </View>
+                </View>
+              ) : (
+                <View
+                  style={[
+                    styles.nopriceCard,
+                    {
+                      backgroundColor: colors.background,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.noPriceText, { color: colors.textSecondary }]}>
+                    Sélectionnez les villes de départ et d&apos;arrivée pour calculer le prix
+                  </Text>
+                </View>
+              )}
+
+              <Text style={[styles.hint, { color: colors.textSecondary }]}>
+                Le prix est calculé automatiquement selon la distance réelle
               </Text>
             </View>
-          )}
 
-          <Text style={[styles.hint, { color: colors.textSecondary }]}>
-            Le prix est calculé automatiquement selon la distance réelle
-          </Text>
-        </View>
+            {/* Places */}
+            <View style={styles.inputGroup}>
+              <View style={styles.labelContainer}>
+                <IconSymbol name="chair.fill" size={IconSizes.sm} color={colors.icon} />
+                <Text style={[styles.label, { color: colors.text }]}>
+                  Nombre de places disponibles
+                </Text>
+                <Text style={styles.required}>*</Text>
+              </View>
+              <TextInput
+                style={[
+                  styles.input,
+                  {
+                    borderColor: colors.border,
+                    color: colors.text,
+                    backgroundColor: colors.background,
+                  },
+                ]}
+                placeholder="Ex: 3"
+                placeholderTextColor={colors.textSecondary}
+                keyboardType="numeric"
+                value={seats}
+                onChangeText={setSeats}
+                editable={!loading}
+                maxLength={1}
+              />
+              <Text style={[styles.hint, { color: colors.textSecondary }]}>Maximum 8 places</Text>
+            </View>
 
-        {/* Places */}
-        <View style={styles.inputGroup}>
-          <View style={styles.labelContainer}>
-            <IconSymbol name="chair.fill" size={IconSizes.sm} color={colors.icon} />
-            <Text style={[styles.label, { color: colors.text }]}>Nombre de places disponibles</Text>
-            <Text style={styles.required}>*</Text>
+            {/* Bouton de publication */}
+            <TouchableOpacity
+              style={[styles.publishButton, loading && styles.publishButtonDisabled]}
+              onPress={handlePublish}
+              disabled={loading}
+              activeOpacity={0.7}
+            >
+              {loading ? (
+                <ActivityIndicator color={Colors.light.background} />
+              ) : (
+                <View style={styles.publishButtonContent}>
+                  <IconSymbol
+                    name="checkmark.circle.fill"
+                    size={IconSizes.md}
+                    color={Colors.light.background}
+                  />
+                  <Text style={styles.publishButtonText}>Publier le trajet</Text>
+                </View>
+              )}
+            </TouchableOpacity>
           </View>
-          <TextInput
+
+          {/* Information card */}
+          <View
             style={[
-              styles.input,
+              styles.infoCard,
               {
-                borderColor: colors.border,
-                color: colors.text,
-                backgroundColor: colors.background,
+                backgroundColor: Colors.info + (colorScheme === 'dark' ? '20' : '10'),
+                borderColor: Colors.info + (colorScheme === 'dark' ? '40' : '30'),
               },
             ]}
-            placeholder="Ex: 3"
-            placeholderTextColor={colors.textSecondary}
-            keyboardType="numeric"
-            value={seats}
-            onChangeText={setSeats}
-            editable={!loading}
-            maxLength={1}
-          />
-          <Text style={[styles.hint, { color: colors.textSecondary }]}>Maximum 8 places</Text>
-        </View>
-
-        {/* Bouton de publication */}
-        <TouchableOpacity
-          style={[styles.publishButton, loading && styles.publishButtonDisabled]}
-          onPress={handlePublish}
-          disabled={loading}
-          activeOpacity={0.7}
-        >
-          {loading ? (
-            <ActivityIndicator color={Colors.light.background} />
-          ) : (
-            <View style={styles.publishButtonContent}>
-              <IconSymbol
-                name="checkmark.circle.fill"
-                size={IconSizes.md}
-                color={Colors.light.background}
-              />
-              <Text style={styles.publishButtonText}>Publier le trajet</Text>
+          >
+            <View style={styles.infoHeader}>
+              <IconSymbol name="info.circle.fill" size={IconSizes.md} color={Colors.info} />
+              <Text style={styles.infoTitle}>Conseils pour publier</Text>
             </View>
-          )}
-        </TouchableOpacity>
-      </View>
+            <Text style={[styles.infoText, { color: colors.text }]} numberOfLines={6}>
+              • Soyez précis sur les horaires{'\n'}• Indiquez le point de rendez-vous{'\n'}•
+              Répondez rapidement aux demandes{'\n'}• Soyez ponctuel et courtois
+            </Text>
+          </View>
 
-      {/* Information card */}
-      <View
-        style={[
-          styles.infoCard,
-          {
-            backgroundColor: Colors.info + (colorScheme === 'dark' ? '20' : '10'),
-            borderColor: Colors.info + (colorScheme === 'dark' ? '40' : '30'),
-          },
-        ]}
-      >
-        <View style={styles.infoHeader}>
-          <IconSymbol name="info.circle.fill" size={IconSizes.md} color={Colors.info} />
-          <Text style={styles.infoTitle}>Conseils pour publier</Text>
-        </View>
-        <Text style={[styles.infoText, { color: colors.text }]}>
-          • Soyez précis sur les horaires{'\n'}• Indiquez le point de rendez-vous{'\n'}• Répondez
-          rapidement aux demandes{'\n'}• Soyez ponctuel et courtois
-        </Text>
-      </View>
-
-      <View style={styles.bottomSpacer} />
-    </ScrollView>
+          <View style={styles.bottomSpacer} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
@@ -465,7 +480,7 @@ const styles = StyleSheet.create({
   // Header
   header: {
     padding: Spacing.xl,
-    paddingTop: Spacing['2xl'] + 20,
+    paddingTop: Spacing['2xl'],
     paddingBottom: Spacing.lg,
     alignItems: 'center',
   },

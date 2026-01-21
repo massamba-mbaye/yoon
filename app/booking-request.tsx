@@ -331,7 +331,7 @@ export default function BookingRequestScreen() {
             },
           ]}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
             <IconSymbol
               name={
                 request.status === 'pending'
@@ -364,7 +364,13 @@ export default function BookingRequestScreen() {
 
           <View style={styles.infoRow}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>Nom</Text>
-            <Text style={[styles.value, { color: colors.text }]}>{request.senderName}</Text>
+            <Text
+              style={[styles.value, { color: colors.text }]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {request.senderName}
+            </Text>
           </View>
 
           {request.senderPhone && (
@@ -400,7 +406,13 @@ export default function BookingRequestScreen() {
 
           <View style={styles.infoRow}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>Route</Text>
-            <Text style={[styles.value, { color: colors.text }]}>{request.tripRoute}</Text>
+            <Text
+              style={[styles.value, { color: colors.text }]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {request.tripRoute}
+            </Text>
           </View>
 
           <View style={styles.infoRow}>
@@ -420,10 +432,20 @@ export default function BookingRequestScreen() {
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
           <View style={styles.infoRow}>
-            <Text style={[styles.label, { color: colors.textSecondary, fontWeight: 'bold' }]}>
+            <Text
+              style={[
+                styles.label,
+                { color: colors.textSecondary, fontWeight: Typography.fontWeights.bold },
+              ]}
+            >
               Total pour {request.requestedSeats} place{request.requestedSeats > 1 ? 's' : ''}
             </Text>
-            <Text style={[styles.value, { color: colors.tint, fontSize: 18, fontWeight: 'bold' }]}>
+            <Text
+              style={[
+                styles.value,
+                { color: colors.tint, fontSize: 18, fontWeight: Typography.fontWeights.bold },
+              ]}
+            >
               {totalPrice.toFixed(0)} CFA
             </Text>
           </View>
@@ -438,7 +460,13 @@ export default function BookingRequestScreen() {
         >
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Message du Passager</Text>
 
-          <Text style={[styles.message, { color: colors.text }]}>{request.message}</Text>
+          <Text
+            style={[styles.message, { color: colors.text }]}
+            numberOfLines={3}
+            ellipsizeMode="tail"
+          >
+            {request.message}
+          </Text>
         </View>
 
         {/* Action Buttons */}

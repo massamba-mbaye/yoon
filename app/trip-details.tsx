@@ -298,7 +298,13 @@ export default function TripDetailsScreen() {
               </View>
               <View style={styles.routeInfo}>
                 <Text style={[styles.locationLabel, { color: colors.textSecondary }]}>Départ</Text>
-                <Text style={[styles.locationName, { color: colors.text }]}>{trip.departure}</Text>
+                <Text
+                  style={[styles.locationName, { color: colors.text }]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {trip.departure}
+                </Text>
               </View>
             </View>
 
@@ -314,7 +320,11 @@ export default function TripDetailsScreen() {
               </View>
               <View style={styles.routeInfo}>
                 <Text style={[styles.locationLabel, { color: colors.textSecondary }]}>Arrivée</Text>
-                <Text style={[styles.locationName, { color: colors.text }]}>
+                <Text
+                  style={[styles.locationName, { color: colors.text }]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
                   {trip.destination}
                 </Text>
               </View>
@@ -410,7 +420,13 @@ export default function TripDetailsScreen() {
               </View>
 
               <View style={styles.driverInfo}>
-                <Text style={[styles.driverName, { color: colors.text }]}>{trip.driverName}</Text>
+                <Text
+                  style={[styles.driverName, { color: colors.text }]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {trip.driverName}
+                </Text>
                 <View style={styles.driverStats}>
                   <View style={styles.statBadge}>
                     <IconSymbol name="star.fill" size={IconSizes.sm} color={Colors.accent.orange} />
@@ -702,7 +718,7 @@ const styles = StyleSheet.create({
 
   priceCurrency: {
     fontSize: Typography.sizes.sm,
-    marginTop: -4,
+    marginTop: -Spacing.xs,
   },
 
   // Card
@@ -787,7 +803,7 @@ const styles = StyleSheet.create({
   driverName: {
     fontSize: Typography.sizes.lg,
     fontWeight: Typography.fontWeights.bold,
-    marginBottom: Spacing.xs / 2,
+    marginBottom: Spacing.xs,
   },
 
   driverStats: {
@@ -799,7 +815,7 @@ const styles = StyleSheet.create({
   statBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing.xs,
     backgroundColor: Colors.accent.orange + '20',
     paddingHorizontal: Spacing.xs,
     paddingVertical: 2,

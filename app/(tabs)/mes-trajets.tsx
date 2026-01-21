@@ -274,9 +274,21 @@ export default function MesTrajetsScreen() {
     >
       <View style={styles.tripHeader}>
         <View style={styles.routeInfo}>
-          <Text style={[styles.city, { color: colors.text }]}>{trip.departure}</Text>
+          <Text
+            style={[styles.city, { color: colors.text }]}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {trip.departure}
+          </Text>
           <View style={[styles.arrow, { backgroundColor: colors.border }]} />
-          <Text style={[styles.city, { color: colors.text }]}>{trip.destination}</Text>
+          <Text
+            style={[styles.city, { color: colors.text }]}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {trip.destination}
+          </Text>
         </View>
         <View style={[styles.statusBadge, { backgroundColor: getStatusColor(trip.status) + '20' }]}>
           <Text style={[styles.statusText, { color: getStatusColor(trip.status) }]}>
@@ -473,7 +485,7 @@ const styles = StyleSheet.create({
   },
   statusBadge: {
     paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs / 2,
+    paddingVertical: 2,
     borderRadius: BorderRadius.md,
     marginLeft: Spacing.sm,
   },
