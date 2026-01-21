@@ -28,6 +28,7 @@ export async function notifyBothOnNewBooking(
     // Notification au conducteur
     const driverNotification = notifyNewBooking(
       data.driverToken,
+      data.driverId,
       data.passengerName,
       data.seats,
       data.departure,
@@ -39,6 +40,7 @@ export async function notifyBothOnNewBooking(
     // Notification au passager
     const passengerNotification = notifyDriverMessage(
       data.passengerToken,
+      data.passengerId,
       'Système Yoon',
       `✅ Votre réservation pour ${data.departure} → ${data.destination} est en attente de confirmation`,
       data.tripId
@@ -70,6 +72,7 @@ export async function notifyBothOnConfirmation(
     // Notification au conducteur
     const driverNotification = notifyDriverMessage(
       data.driverToken,
+      data.driverId,
       'Système Yoon',
       `✅ Vous avez confirmé la réservation de ${data.passengerName} (${data.seats} places)`,
       data.tripId
@@ -78,6 +81,7 @@ export async function notifyBothOnConfirmation(
     // Notification au passager
     const passengerNotification = notifyBookingConfirmed(
       data.passengerToken,
+      data.passengerId,
       data.driverName,
       data.departure,
       data.destination,
@@ -104,7 +108,9 @@ export async function notifyBothOnConfirmation(
  */
 export async function notifyBothOnCancellation(
   driverToken: string,
+  driverId: string,
   passengerToken: string,
+  passengerId: string,
   data: CancellationData
 ): Promise<BiDirectionalNotificationResult> {
   try {
@@ -117,6 +123,7 @@ export async function notifyBothOnCancellation(
       // Conducteur a annulé
       driverNotification = notifyDriverMessage(
         driverToken,
+        driverId,
         'Système Yoon',
         `✅ Vous avez annulé le trajet. Raison: ${data.reason}`,
         data.tripId
@@ -124,6 +131,7 @@ export async function notifyBothOnCancellation(
 
       passengerNotification = notifyTripCancelled(
         passengerToken,
+        passengerId,
         `Le conducteur a annulé. ${data.refundAmount ? `Remboursement: ${data.refundAmount}€` : 'Remboursement complet'}`,
         data.tripId
       );
@@ -131,6 +139,7 @@ export async function notifyBothOnCancellation(
       // Passager a annulé
       passengerNotification = notifyDriverMessage(
         passengerToken,
+        passengerId,
         'Système Yoon',
         `✅ Votre réservation a été annulée. Raison: ${data.reason}`,
         data.tripId
@@ -138,6 +147,7 @@ export async function notifyBothOnCancellation(
 
       driverNotification = notifyDriverMessage(
         driverToken,
+        driverId,
         'Système Yoon',
         `⚠️ ${data.initiatorName} a annulé sa réservation. Raison: ${data.reason}`,
         data.tripId
@@ -163,6 +173,7 @@ export async function notifyBothOnCancellation(
  */
 export async function notifyPassengerTripStarted(
   passengerToken: string,
+  passengerId: string,
   driverName: string,
   driverPhone: string,
   tripId: string,
@@ -173,6 +184,7 @@ export async function notifyPassengerTripStarted(
 
     const notification = notifyDriverMessage(
       passengerToken,
+      passengerId,
       driverName,
       `🚗 Le trajet a commencé! Durée estimée: ${estimatedDuration}. Contact: ${driverPhone}`,
       tripId
@@ -190,6 +202,7 @@ export async function notifyPassengerTripStarted(
  */
 export async function notifyDriverPassengerArrived(
   driverToken: string,
+  driverId: string,
   passengerName: string,
   tripId: string
 ): Promise<any> {
@@ -198,6 +211,7 @@ export async function notifyDriverPassengerArrived(
 
     const notification = notifyDriverMessage(
       driverToken,
+      driverId,
       'Système Yoon',
       `✅ ${passengerName} est arrivé à destination. Merci!`,
       tripId
@@ -215,7 +229,9 @@ export async function notifyDriverPassengerArrived(
  */
 export async function notifyBothForRating(
   driverToken: string,
+  driverId: string,
   passengerToken: string,
+  passengerId: string,
   driverName: string,
   passengerName: string,
   tripId: string
@@ -225,6 +241,7 @@ export async function notifyBothForRating(
 
     const driverNotification = notifyDriverMessage(
       driverToken,
+      driverId,
       'Système Yoon',
       `⭐ Donnez votre avis sur ${passengerName}`,
       tripId
@@ -232,6 +249,7 @@ export async function notifyBothForRating(
 
     const passengerNotification = notifyDriverMessage(
       passengerToken,
+      passengerId,
       'Système Yoon',
       `⭐ Donnez votre avis sur ${driverName}`,
       tripId
@@ -256,6 +274,7 @@ export async function notifyBothForRating(
  */
 export async function notifyPassengerWithDriverDetails(
   passengerToken: string,
+  passengerId: string,
   driverName: string,
   driverPhone: string,
   driverRating: number,
@@ -268,6 +287,7 @@ export async function notifyPassengerWithDriverDetails(
 
     const notification = notifyDriverMessage(
       passengerToken,
+      passengerId,
       driverName,
       `📍 Votre conducteur arrive dans ${eta}. ${vehicleInfo} ⭐${driverRating}/5. Contact: ${driverPhone}`,
       tripId
@@ -285,6 +305,7 @@ export async function notifyPassengerWithDriverDetails(
  */
 export async function notifyDriverWithPassengerDetails(
   driverToken: string,
+  driverId: string,
   passengerName: string,
   passengerPhone: string,
   passengerRating: number,
@@ -297,6 +318,7 @@ export async function notifyDriverWithPassengerDetails(
 
     const notification = notifyDriverMessage(
       driverToken,
+      driverId,
       passengerName,
       `📍 ${passengerName} (${seats} places, ⭐${passengerRating}/5) attend à ${pickupLocation}. Contact: ${passengerPhone}`,
       tripId
@@ -314,6 +336,7 @@ export async function notifyDriverWithPassengerDetails(
  */
 export async function notifyBothOnMessage(
   recipientToken: string,
+  recipientId: string,
   senderName: string,
   message: string,
   tripId: string
@@ -321,7 +344,13 @@ export async function notifyBothOnMessage(
   try {
     console.log('📤 Envoi notification message');
 
-    const notification = notifyDriverMessage(recipientToken, senderName, `💬 ${message}`, tripId);
+    const notification = notifyDriverMessage(
+      recipientToken,
+      recipientId,
+      senderName,
+      `💬 ${message}`,
+      tripId
+    );
 
     return notification;
   } catch (error) {

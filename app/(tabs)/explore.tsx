@@ -346,7 +346,7 @@ export default function PublishScreen() {
               ]}
             >
               <View style={styles.priceCardContent}>
-                <IconSymbol name="tag.fill" size={IconSizes.md} color={Colors.primary.main} />
+                <IconSymbol name="star.fill" size={IconSizes.md} color={Colors.primary.main} />
                 <View style={styles.priceInfo}>
                   <Text style={[styles.priceAmount, { color: colors.text }]}>
                     {calculatedPrice.toLocaleString('fr-FR')} FCFA

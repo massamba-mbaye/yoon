@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-env node */
 
 /**
  * Script de réinitialisation et d'importation des données Firestore
@@ -11,11 +12,11 @@
  *   2. Créer une nouvelle structure cohérente
  *   3. Importer des données d'exemple pour tester
  */
-
 const admin = require('firebase-admin');
 const path = require('path');
 
 // Initialiser Firebase Admin
+// eslint-disable-next-line no-undef
 const serviceAccountPath = path.join(__dirname, '../serviceAccountKey.json');
 const serviceAccount = require(serviceAccountPath);
 

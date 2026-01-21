@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-env node */
 
 /**
  * Firebase Firestore Data Import Script
@@ -19,6 +20,7 @@ const path = require('path');
 const fs = require('fs');
 
 // Load service account key
+// eslint-disable-next-line no-undef
 const keyPath = path.join(__dirname, '..', 'serviceAccountKey.json');
 
 if (!fs.existsSync(keyPath)) {

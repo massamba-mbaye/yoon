@@ -62,13 +62,12 @@ export default function RootLayout() {
       setUser(currentUser);
       setInitializing(false);
 
-      // Enregistrer pour les notifications si connecté
+      // Enregistrer pour les notifications si connecté (non-bloquant)
       if (currentUser) {
-        try {
-          await registerForPushNotificationsAsync(currentUser.uid);
-        } catch (error) {
+        registerForPushNotificationsAsync(currentUser.uid).catch(error => {
           console.error("Erreur lors de l'enregistrement des notifications:", error);
-        }
+          // L'app continue même si les notifications échouent
+        });
       }
     });
 

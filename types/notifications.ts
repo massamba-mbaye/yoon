@@ -107,9 +107,11 @@ export interface NotificationStatus {
  * Data for bidirectional booking notifications
  */
 export interface BookingNotificationData {
+  passengerId: string;
   passengerToken: string;
   passengerName: string;
   passengerPhone: string;
+  driverId: string;
   driverToken: string;
   driverName: string;
   driverPhone: string;
@@ -127,7 +129,9 @@ export interface BookingNotificationData {
  */
 export interface CancellationData {
   initiatedBy: 'driver' | 'passenger';
+  initiatorId: string;
   initiatorName: string;
+  recipientId: string;
   reason: string;
   refundAmount?: number;
   tripId: string;

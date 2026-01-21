@@ -9,11 +9,20 @@
 
 import axios from 'axios';
 import * as Location from 'expo-location';
+import Constants from 'expo-constants';
 
-const HERE_MAPS_API_KEY = process.env.EXPO_PUBLIC_HERE_MAPS_API_KEY;
+const HERE_MAPS_API_KEY = Constants.expoConfig?.extra?.hereMapsApiKey || '';
 const AUTOSUGGEST_URL = 'https://autosuggest.search.hereapi.com/v1/autosuggest';
 const ROUTING_API_URL = 'https://router.hereapi.com/v8/routes';
 const REVERSE_GEOCODE_URL = 'https://revgeocode.search.hereapi.com/v1/revgeocode';
+
+// Configure axios with timeout for all HERE Maps API calls
+const hereMapsClient = axios.create({
+  timeout: 10000, // 10 seconds timeout
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
 
 export interface LocationData {
   address: string;
@@ -54,7 +63,7 @@ export async function getPlacePredictions(input: string): Promise<PlacePredictio
   }
 
   try {
-    const response = await axios.get(AUTOSUGGEST_URL, {
+    const response = await hereMapsClient.get(AUTOSUGGEST_URL, {
       params: {
         q: input.trim(),
         apiKey: HERE_MAPS_API_KEY,
@@ -184,7 +193,7 @@ export async function reverseGeocode(
   }
 
   try {
-    const response = await axios.get(REVERSE_GEOCODE_URL, {
+    const response = await hereMapsClient.get(REVERSE_GEOCODE_URL, {
       params: {
         at: `${latitude},${longitude}`,
         apiKey: HERE_MAPS_API_KEY,
@@ -227,7 +236,7 @@ export async function calculateRoadDistance(
   }
 
   try {
-    const response = await axios.get(ROUTING_API_URL, {
+    const response = await hereMapsClient.get(ROUTING_API_URL, {
       params: {
         transportMode: 'car',
         origin: `${originLat},${originLng}`,
@@ -266,7 +275,7 @@ export async function getRoutePolyline(
   }
 
   try {
-    const response = await axios.get(ROUTING_API_URL, {
+    const response = await hereMapsClient.get(ROUTING_API_URL, {
       params: {
         transportMode: 'car',
         origin: `${originLat},${originLng}`,

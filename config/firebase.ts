@@ -1,23 +1,33 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import Constants from 'expo-constants';
 
+// Get Firebase config from Constants (works in production builds)
 const firebaseConfig = {
-  apiKey: 'AIzaSyBDmhI__AuZo2G6v2_0c6KMVXeUMLMWeoE',
-  authDomain: 'covoiturageapp-c3383.firebaseapp.com',
-  projectId: 'covoiturageapp-c3383',
-  storageBucket: 'covoiturageapp-c3383.firebasestorage.app',
-  messagingSenderId: '867439135045',
-  appId: '1:867439135045:web:d94271d0cdb3f72a92962c',
+  apiKey: Constants.expoConfig?.extra?.firebaseApiKey || '',
+  authDomain: Constants.expoConfig?.extra?.firebaseAuthDomain || '',
+  projectId: Constants.expoConfig?.extra?.firebaseProjectId || '',
+  storageBucket: Constants.expoConfig?.extra?.firebaseStorageBucket || '',
+  messagingSenderId: Constants.expoConfig?.extra?.firebaseMessagingSenderId || '',
+  appId: Constants.expoConfig?.extra?.firebaseAppId || '',
 };
+
+// Validate Firebase configuration with logging instead of throwing
+if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
+  console.error('⚠️ Firebase configuration incomplete. App may not work correctly.');
+  console.error('Missing config:', {
+    hasApiKey: !!firebaseConfig.apiKey,
+    hasProjectId: !!firebaseConfig.projectId,
+  });
+}
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
 // Initialize Auth
-// Note: With @react-native-async-storage/async-storage installed,
-// Firebase will automatically use it for persistence in React Native.
-// The warning about AsyncStorage can be safely ignored as it's already installed.
+// Note: Firebase Web SDK (v9+) automatically handles persistence in React Native
+// when @react-native-async-storage/async-storage is installed
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 
