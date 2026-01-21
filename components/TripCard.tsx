@@ -150,7 +150,7 @@ export function TripCard({ trip, onPress, dropOffDistance }: TripCardProps) {
           >
             <IconSymbol name="info.circle.fill" size={IconSizes.sm} color={Colors.accent.orange} />
             <Text style={[styles.dropOffText, { color: Colors.accent.orange }]}>
-              Dépôt possible à environ {dropOffDistance.toFixed(1)} km de votre destination
+              Destination à {dropOffDistance.toFixed(1)} km de la vôtre
             </Text>
           </View>
           <View style={[styles.divider, { backgroundColor: colors.border }]} />

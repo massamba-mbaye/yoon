@@ -14,11 +14,8 @@ import {
 } from '@/constants/theme';
 import { calculateCarpoolingPrice } from '@/data/carpoolingPricing';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import {
-  calculateRoadDistance,
-  checkRouteCompatibility,
-  LocationData,
-} from '@/services/locationService';
+import { calculateRoadDistance, LocationData } from '@/services/locationService';
+import { haversineDistance } from '@/services/hereMapsService';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { useCallback, useEffect, useState } from 'react';
@@ -135,55 +132,50 @@ export default function SearchScreen() {
       // 2. Calculate estimated price
       const price = distance ? calculateCarpoolingPrice(distance) : null;
 
-      // 3. Check route compatibility for each trip
-      const compatible: Trip[] = [];
-      const distanceMap = new Map<string, number>();
+      // 3. Calculate distance to destination for each trip and sort by proximity
+      const tripsWithDistance: { trip: Trip; distance: number }[] = [];
 
       for (const trip of allTrips) {
-        // Skip trips without location data (fallback to text matching for old trips)
-        if (!trip.departureLocation || !trip.destinationLocation) {
-          // Fallback: text-based matching for trips without coordinates
-          const departureMatch = trip.departure.toLowerCase().includes(departure.toLowerCase());
-          const destinationMatch = trip.destination
-            .toLowerCase()
-            .includes(destination.toLowerCase());
-
-          if (departureMatch && destinationMatch) {
-            compatible.push(trip);
-          }
+        // Skip trips without destination location data
+        if (!trip.destinationLocation) {
           continue;
         }
 
-        // Route-based matching for trips with location data
-        const result = await checkRouteCompatibility(
-          {
-            lat: trip.departureLocation.latitude,
-            lng: trip.departureLocation.longitude,
-          },
-          {
-            lat: trip.destinationLocation.latitude,
-            lng: trip.destinationLocation.longitude,
-          },
+        // Calculate direct distance between searched destination and trip destination
+        const distanceToDestination = haversineDistance(
           {
             lat: destinationLocation.latitude,
             lng: destinationLocation.longitude,
           },
-          15 // 15 km tolerance
+          {
+            lat: trip.destinationLocation.latitude,
+            lng: trip.destinationLocation.longitude,
+          }
         );
 
-        if (result?.compatible) {
-          compatible.push(trip);
-          distanceMap.set(trip.id, result.distanceFromRoute);
-        }
+        tripsWithDistance.push({
+          trip,
+          distance: distanceToDestination,
+        });
       }
 
+      // Sort by distance (closest first)
+      tripsWithDistance.sort((a, b) => a.distance - b.distance);
+
+      // Extract sorted trips and create distance map
+      const sortedTrips = tripsWithDistance.map(item => item.trip);
+      const distanceMap = new Map<string, number>();
+      tripsWithDistance.forEach(item => {
+        distanceMap.set(item.trip.id, item.distance);
+      });
+
       // 4. Update state
-      setFilteredTrips(compatible);
+      setFilteredTrips(sortedTrips);
       setCompatibilityMap(distanceMap);
       setSearchSummary({
         distance,
         price,
-        tripsCount: compatible.length,
+        tripsCount: sortedTrips.length,
       });
       setSearchPerformed(true);
     } catch (error) {
@@ -192,7 +184,7 @@ export default function SearchScreen() {
     } finally {
       setSearching(false);
     }
-  }, [departureLocation, destinationLocation, allTrips, departure, destination]);
+  }, [departureLocation, destinationLocation, allTrips]);
 
   // Auto-search when both locations are selected
   useEffect(() => {
@@ -388,7 +380,7 @@ export default function SearchScreen() {
           <View style={styles.searchingContainer}>
             <ActivityIndicator size="large" color={colors.tint} />
             <Text style={[styles.searchingText, { color: colors.textSecondary }]}>
-              Recherche de trajets compatibles...
+              Recherche de trajets proches...
             </Text>
           </View>
         )}
@@ -398,7 +390,7 @@ export default function SearchScreen() {
           <View style={styles.tripsSection}>
             <Text style={[styles.resultsCount, { color: colors.textSecondary }]}>
               {filteredTrips.length} trajet{filteredTrips.length > 1 ? 's' : ''} trouvé
-              {filteredTrips.length > 1 ? 's' : ''}
+              {filteredTrips.length > 1 ? 's' : ''} • Triés par proximité
             </Text>
             {filteredTrips.map(trip => (
               <TripCard

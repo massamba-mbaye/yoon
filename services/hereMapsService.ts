@@ -421,8 +421,9 @@ function pointToSegmentDistance(
 /**
  * Calculate Haversine distance between two points
  * Returns distance in kilometers
+ * Exported for use in search functionality
  */
-function haversineDistance(
+export function haversineDistance(
   point1: { lat: number; lng: number },
   point2: { lat: number; lng: number }
 ): number {
