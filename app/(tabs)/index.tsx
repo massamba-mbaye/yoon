@@ -15,7 +15,7 @@ import {
 import { calculateCarpoolingPrice } from '@/data/carpoolingPricing';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { calculateRoadDistance, LocationData } from '@/services/locationService';
-import { haversineDistance } from '@/services/hereMapsService';
+import { haversineDistance, getCurrentLocation } from '@/services/hereMapsService';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { useCallback, useEffect, useState } from 'react';
@@ -97,12 +97,75 @@ export default function SearchScreen() {
       });
 
       setAllTrips(tripsData);
-      // Don't set filteredTrips here - trips hidden by default
+
+      // Load nearby trips based on GPS location
+      void loadNearbyTrips(tripsData);
     } catch (error) {
       console.error('Erreur lors du chargement des trajets:', error);
       Alert.alert('Erreur', 'Impossible de charger les trajets. Veuillez réessayer.');
     } finally {
       setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Load trips near user's current location
+  const loadNearbyTrips = useCallback(async (trips: Trip[]): Promise<void> => {
+    try {
+      const location = await getCurrentLocation();
+
+      if (!location) {
+        // Si pas de permission, afficher tous les trajets triés par date
+        setFilteredTrips(trips);
+        setSearchPerformed(true);
+        return;
+      }
+
+      // Calculate distance for trips with location data
+      const tripsWithDistance: { trip: Trip; distance: number }[] = [];
+
+      for (const trip of trips) {
+        // Check both departure and destination proximity
+        let minDistance = Infinity;
+
+        if (trip.departureLocation) {
+          const distToDeparture = haversineDistance(
+            { lat: location.latitude, lng: location.longitude },
+            { lat: trip.departureLocation.latitude, lng: trip.departureLocation.longitude }
+          );
+          minDistance = Math.min(minDistance, distToDeparture);
+        }
+
+        if (trip.destinationLocation) {
+          const distToDestination = haversineDistance(
+            { lat: location.latitude, lng: location.longitude },
+            { lat: trip.destinationLocation.latitude, lng: trip.destinationLocation.longitude }
+          );
+          minDistance = Math.min(minDistance, distToDestination);
+        }
+
+        if (minDistance !== Infinity) {
+          tripsWithDistance.push({ trip, distance: minDistance });
+        }
+      }
+
+      // Sort by proximity
+      tripsWithDistance.sort((a, b) => a.distance - b.distance);
+
+      // Create distance map for display
+      const distanceMap = new Map<string, number>();
+      tripsWithDistance.forEach(item => {
+        distanceMap.set(item.trip.id, item.distance);
+      });
+
+      setFilteredTrips(tripsWithDistance.map(item => item.trip));
+      setCompatibilityMap(distanceMap);
+      setSearchPerformed(true);
+    } catch (error) {
+      console.error('Erreur lors du chargement des trajets proches:', error);
+      // Fallback: show all trips
+      setFilteredTrips(trips);
+      setSearchPerformed(true);
     }
   }, []);
 

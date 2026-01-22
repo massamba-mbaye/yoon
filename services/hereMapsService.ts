@@ -70,15 +70,34 @@ export async function getPlacePredictions(input: string): Promise<PlacePredictio
         at: '14.6928,-17.4467', // Center on Dakar, Senegal
         in: 'countryCode:SEN', // Restrict to Senegal
         lang: 'fr',
-        limit: 10,
-        resultType: 'city,locality,place,address',
+        limit: 15,
+        // Include all location types for maximum coverage
+        resultType: 'city,locality,district,administrativeArea,street,place,address',
       },
     });
 
     if (response.data && response.data.items) {
       return response.data.items.map((item: any) => {
-        const title = item.title || item.address?.label || '';
-        const subtitle = item.address?.countryName || item.vicinity || '';
+        const address = item.address || {};
+        const title = item.title || address.label || '';
+
+        // Build detailed subtitle with district, city, and region
+        const subtitleParts = [];
+        if (address.district && address.district !== title) {
+          subtitleParts.push(address.district);
+        }
+        if (address.city && address.city !== title) {
+          subtitleParts.push(address.city);
+        }
+        if (address.county && address.county !== title && address.county !== address.city) {
+          subtitleParts.push(address.county);
+        }
+        if (address.state && !subtitleParts.includes(address.state)) {
+          subtitleParts.push(address.state);
+        }
+
+        const subtitle =
+          subtitleParts.length > 0 ? subtitleParts.join(', ') : address.countryName || '';
 
         return {
           description: title,
