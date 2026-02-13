@@ -153,8 +153,20 @@ export default function PublishScreen() {
         return;
       }
 
+      // CRITIQUE: Vérifier que l'utilisateur existe dans Firestore
       const userDoc = await getDoc(doc(db, 'users', user.uid));
-      const userData = userDoc.exists() ? (userDoc.data() as FirestoreUserData) : null;
+
+      if (!userDoc.exists()) {
+        Alert.alert(
+          'Compte introuvable',
+          "Votre compte n'existe pas dans notre base de données. Veuillez vous reconnecter."
+        );
+        await auth.signOut();
+        router.replace('/auth');
+        return;
+      }
+
+      const userData = userDoc.data() as FirestoreUserData;
 
       await addDoc(collection(db, 'trips'), {
         departure: departure.trim(),

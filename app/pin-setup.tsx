@@ -13,7 +13,15 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthService } from '@/services/authService';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, TouchableOpacity, Vibration, View } from 'react-native';
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  Vibration,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type SetupStep = 'create' | 'confirm';
@@ -158,136 +166,142 @@ export default function PinSetupScreen() {
 
   return (
     <SafeAreaView
-      edges={['top']}
+      edges={['top', 'bottom']}
       style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}
     >
-      {/* Header */}
-      <View style={styles.header}>
-        <View
-          style={[
-            styles.logoContainer,
-            {
-              backgroundColor:
-                colorScheme === 'dark' ? Colors.primary.dark + '30' : Colors.primary[50],
-            },
-          ]}
-        >
-          <IconSymbol name="lock.fill" size={IconSizes.xl * 2} color={Colors.primary.main} />
-        </View>
-        <Text style={[styles.title, { color: colors.text }]}>Configurez votre PIN</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          {step === 'create' ? 'Créez un code PIN à 4 chiffres' : 'Confirmez votre code PIN'}
-        </Text>
-      </View>
-
-      {/* Progress Indicator */}
-      <View style={styles.progressContainer}>
-        <View style={[styles.progressDot, styles.progressDotActive]} />
-        <View
-          style={[
-            styles.progressDot,
-            { backgroundColor: colors.border },
-            step === 'confirm' && styles.progressDotActive,
-          ]}
-        />
-      </View>
-
-      {/* PIN Dots */}
-      <View style={[styles.dotsContainer, shakeAnimation && styles.shake]}>
-        {[0, 1, 2, 3].map(index => (
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        {/* Header */}
+        <View style={styles.header}>
           <View
-            key={index}
             style={[
-              styles.dot,
-              { borderColor: colors.border },
-              currentPin.length > index && styles.dotFilled,
+              styles.logoContainer,
+              {
+                backgroundColor:
+                  colorScheme === 'dark' ? Colors.primary.dark + '30' : Colors.primary[50],
+              },
+            ]}
+          >
+            <IconSymbol name="lock.fill" size={IconSizes.xl * 2} color={Colors.primary.main} />
+          </View>
+          <Text style={[styles.title, { color: colors.text }]}>Configurez votre PIN</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            {step === 'create' ? 'Créez un code PIN à 4 chiffres' : 'Confirmez votre code PIN'}
+          </Text>
+        </View>
+
+        {/* Progress Indicator */}
+        <View style={styles.progressContainer}>
+          <View style={[styles.progressDot, styles.progressDotActive]} />
+          <View
+            style={[
+              styles.progressDot,
+              { backgroundColor: colors.border },
+              step === 'confirm' && styles.progressDotActive,
             ]}
           />
-        ))}
-      </View>
+        </View>
 
-      {/* Numeric Keypad */}
-      <View style={styles.keypad}>
-        <View style={styles.row}>
-          {['1', '2', '3'].map(num => (
-            <TouchableOpacity
-              key={num}
-              style={[styles.key, { backgroundColor: colors.card }]}
-              onPress={() => handleNumberPress(num)}
-              activeOpacity={0.7}
-              accessibilityLabel={`Chiffre ${num}`}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
-            </TouchableOpacity>
+        {/* PIN Dots */}
+        <View style={[styles.dotsContainer, shakeAnimation && styles.shake]}>
+          {[0, 1, 2, 3].map(index => (
+            <View
+              key={index}
+              style={[
+                styles.dot,
+                { borderColor: colors.border },
+                currentPin.length > index && styles.dotFilled,
+              ]}
+            />
           ))}
         </View>
 
-        <View style={styles.row}>
-          {['4', '5', '6'].map(num => (
+        {/* Numeric Keypad */}
+        <View style={styles.keypad}>
+          <View style={styles.row}>
+            {['1', '2', '3'].map(num => (
+              <TouchableOpacity
+                key={num}
+                style={[styles.key, { backgroundColor: colors.card }]}
+                onPress={() => handleNumberPress(num)}
+                activeOpacity={0.7}
+                accessibilityLabel={`Chiffre ${num}`}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <View style={styles.row}>
+            {['4', '5', '6'].map(num => (
+              <TouchableOpacity
+                key={num}
+                style={[styles.key, { backgroundColor: colors.card }]}
+                onPress={() => handleNumberPress(num)}
+                activeOpacity={0.7}
+                accessibilityLabel={`Chiffre ${num}`}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <View style={styles.row}>
+            {['7', '8', '9'].map(num => (
+              <TouchableOpacity
+                key={num}
+                style={[styles.key, { backgroundColor: colors.card }]}
+                onPress={() => handleNumberPress(num)}
+                activeOpacity={0.7}
+                accessibilityLabel={`Chiffre ${num}`}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <View style={styles.row}>
+            <View style={styles.key} />
+
             <TouchableOpacity
-              key={num}
               style={[styles.key, { backgroundColor: colors.card }]}
-              onPress={() => handleNumberPress(num)}
+              onPress={() => handleNumberPress('0')}
               activeOpacity={0.7}
-              accessibilityLabel={`Chiffre ${num}`}
+              accessibilityLabel="Chiffre 0"
               accessibilityRole="button"
             >
-              <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
+              <Text style={[styles.keyText, { color: colors.text }]}>0</Text>
             </TouchableOpacity>
-          ))}
-        </View>
 
-        <View style={styles.row}>
-          {['7', '8', '9'].map(num => (
             <TouchableOpacity
-              key={num}
               style={[styles.key, { backgroundColor: colors.card }]}
-              onPress={() => handleNumberPress(num)}
+              onPress={handleDelete}
               activeOpacity={0.7}
-              accessibilityLabel={`Chiffre ${num}`}
+              accessibilityLabel="Effacer"
               accessibilityRole="button"
             >
-              <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
+              <IconSymbol name="delete.left" size={IconSizes.lg} color={colors.icon} />
             </TouchableOpacity>
-          ))}
+          </View>
         </View>
 
-        <View style={styles.row}>
-          <View style={styles.key} />
-
-          <TouchableOpacity
-            style={[styles.key, { backgroundColor: colors.card }]}
-            onPress={() => handleNumberPress('0')}
-            activeOpacity={0.7}
-            accessibilityLabel="Chiffre 0"
-            accessibilityRole="button"
-          >
-            <Text style={[styles.keyText, { color: colors.text }]}>0</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.key, { backgroundColor: colors.card }]}
-            onPress={handleDelete}
-            activeOpacity={0.7}
-            accessibilityLabel="Effacer"
-            accessibilityRole="button"
-          >
-            <IconSymbol name="delete.left" size={IconSizes.lg} color={colors.icon} />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Skip Button */}
-      <TouchableOpacity
-        style={styles.skipButton}
-        onPress={handleSkip}
-        activeOpacity={0.7}
-        accessibilityLabel="Passer cette étape"
-        accessibilityRole="button"
-      >
-        <Text style={[styles.skipText, { color: colors.textSecondary }]}>Passer cette étape</Text>
-      </TouchableOpacity>
+        {/* Skip Button */}
+        <TouchableOpacity
+          style={styles.skipButton}
+          onPress={handleSkip}
+          activeOpacity={0.7}
+          accessibilityLabel="Passer cette étape"
+          accessibilityRole="button"
+        >
+          <Text style={[styles.skipText, { color: colors.textSecondary }]}>Passer cette étape</Text>
+        </TouchableOpacity>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -295,14 +309,18 @@ export default function PinSetupScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'space-between',
-    paddingVertical: Spacing['3xl'],
+  },
+
+  scrollContent: {
+    flexGrow: 1,
+    paddingVertical: Spacing.lg,
+    paddingBottom: Spacing['2xl'],
   },
 
   // Header
   header: {
     alignItems: 'center',
-    paddingTop: Spacing['2xl'],
+    marginBottom: Spacing.xl,
   },
 
   logoContainer: {

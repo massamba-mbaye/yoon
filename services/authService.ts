@@ -1,7 +1,8 @@
-import { auth } from '@/config/firebase';
+import { auth, db } from '@/config/firebase';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { signInWithEmailAndPassword } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 
 // ===== CONSTANTES =====
 const PIN_KEY = 'user_pin';
@@ -24,6 +25,7 @@ enum AuthErrorCode {
   AUTH_CANCELLED = 'Authentification annulée',
   INVALID_CREDENTIALS = 'Email ou mot de passe incorrect',
   BIOMETRIC_ERROR = "Erreur d'authentification biométrique",
+  USER_NOT_FOUND = "Ce compte n'existe pas. Veuillez créer un nouveau compte.",
   GENERAL_ERROR = 'Une erreur est survenue',
 }
 
@@ -164,8 +166,18 @@ export const AuthService = {
         return { success: false, error: AuthErrorCode.CREDENTIALS_NOT_FOUND };
       }
 
-      // Connexion Firebase
-      await signInWithEmailAndPassword(auth, email, password);
+      // Connexion Firebase Auth
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+
+      // CRITIQUE: Vérifier que l'utilisateur existe dans Firestore
+      const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
+
+      if (!userDoc.exists()) {
+        // L'utilisateur existe dans Auth mais pas dans Firestore
+        await auth.signOut();
+        await this.clearAuthData();
+        return { success: false, error: AuthErrorCode.USER_NOT_FOUND };
+      }
 
       return { success: true };
     } catch (error) {
@@ -194,8 +206,18 @@ export const AuthService = {
         return { success: false, error: AuthErrorCode.CREDENTIALS_NOT_FOUND };
       }
 
-      // Connexion Firebase
-      await signInWithEmailAndPassword(auth, email, password);
+      // Connexion Firebase Auth
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+
+      // CRITIQUE: Vérifier que l'utilisateur existe dans Firestore
+      const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
+
+      if (!userDoc.exists()) {
+        // L'utilisateur existe dans Auth mais pas dans Firestore
+        await auth.signOut();
+        await this.clearAuthData();
+        return { success: false, error: AuthErrorCode.USER_NOT_FOUND };
+      }
 
       return { success: true };
     } catch (error) {

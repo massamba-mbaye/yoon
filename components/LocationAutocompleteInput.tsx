@@ -23,7 +23,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  ScrollView,
+  Dimensions,
+  FlatList,
   StyleSheet,
   Text,
   TextInput,
@@ -233,95 +234,101 @@ export function LocationAutocompleteInput({
           </View>
         )}
 
-        {/* Clear button */}
+        {/* Clear button - Always show when there's text */}
         {searchText.length > 0 && !loading && (
           <TouchableOpacity
             style={styles.inputIcon}
             onPress={handleClear}
             accessibilityLabel="Effacer"
             accessibilityRole="button"
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <IconSymbol name="xmark.circle.fill" size={IconSizes.sm} color={colors.textSecondary} />
+            <IconSymbol
+              name="xmark.circle.fill"
+              size={IconSizes.md}
+              color={selectedLocation ? colors.tint : colors.textSecondary}
+            />
           </TouchableOpacity>
-        )}
-
-        {/* Checkmark when location is selected */}
-        {selectedLocation && !loading && searchText.length > 0 && (
-          <View style={styles.inputIcon}>
-            <IconSymbol name="checkmark.circle.fill" size={IconSizes.sm} color={Colors.success} />
-          </View>
         )}
       </View>
 
-      {/* Dropdown List */}
+      {/* Dropdown List - Using FlatList instead of ScrollView for better performance */}
       {showDropdown && (predictions.length > 0 || showCurrentLocation) && (
         <View
           style={[
             styles.dropdown,
-            { backgroundColor: colors.card, borderColor: colors.border },
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              maxHeight: Math.min(300, Dimensions.get('window').height * 0.4),
+            },
             Shadows.lg,
           ]}
         >
-          <ScrollView
+          <FlatList
+            data={predictions}
+            keyExtractor={item => item.place_id}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            nestedScrollEnabled={true}
-          >
-            {/* "Your current location" option (departure only) */}
-            {showCurrentLocation && (
+            nestedScrollEnabled={false}
+            ListHeaderComponent={
+              showCurrentLocation ? (
+                <TouchableOpacity
+                  style={[styles.predictionItem, { borderBottomColor: colors.border }]}
+                  onPress={() => void handleCurrentLocation()}
+                  activeOpacity={0.7}
+                  accessibilityLabel="Utiliser ma position actuelle"
+                  accessibilityRole="button"
+                >
+                  <View style={styles.predictionIcon}>
+                    <IconSymbol name="location.fill" size={IconSizes.sm} color={colors.tint} />
+                  </View>
+                  <View style={styles.predictionTextContainer}>
+                    <Text
+                      style={[styles.predictionMainText, { color: colors.tint, fontWeight: '600' }]}
+                    >
+                      Ma position actuelle
+                    </Text>
+                    <Text style={[styles.predictionSecondaryText, { color: colors.textSecondary }]}>
+                      Utiliser le GPS
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ) : null
+            }
+            renderItem={({ item }) => (
               <TouchableOpacity
                 style={[styles.predictionItem, { borderBottomColor: colors.border }]}
-                onPress={() => void handleCurrentLocation()}
+                onPress={() => void handlePredictionSelect(item)}
                 activeOpacity={0.7}
-                accessibilityLabel="Utiliser ma position actuelle"
+                accessibilityLabel={`Sélectionner ${item.description}`}
                 accessibilityRole="button"
               >
                 <View style={styles.predictionIcon}>
-                  <IconSymbol name="location.fill" size={IconSizes.sm} color={colors.tint} />
+                  <IconSymbol
+                    name="location.fill"
+                    size={IconSizes.sm}
+                    color={colors.textSecondary}
+                  />
                 </View>
                 <View style={styles.predictionTextContainer}>
                   <Text
-                    style={[styles.predictionMainText, { color: colors.tint, fontWeight: '600' }]}
+                    style={[styles.predictionMainText, { color: colors.text }]}
+                    numberOfLines={1}
                   >
-                    Ma position actuelle
+                    {item.structured_formatting.main_text}
                   </Text>
-                  <Text style={[styles.predictionSecondaryText, { color: colors.textSecondary }]}>
-                    Utiliser le GPS
+                  <Text
+                    style={[styles.predictionSecondaryText, { color: colors.textSecondary }]}
+                    numberOfLines={1}
+                  >
+                    {item.structured_formatting.secondary_text}
                   </Text>
                 </View>
               </TouchableOpacity>
             )}
-
-            {/* Regular predictions from HERE Maps */}
-            {predictions.map((item, index) => (
-              <View key={item.place_id}>
-                <TouchableOpacity
-                  style={[styles.predictionItem, { borderBottomColor: colors.border }]}
-                  onPress={() => void handlePredictionSelect(item)}
-                  activeOpacity={0.7}
-                  accessibilityLabel={`Sélectionner ${item.description}`}
-                  accessibilityRole="button"
-                >
-                  <View style={styles.predictionIcon}>
-                    <IconSymbol
-                      name="location.fill"
-                      size={IconSizes.sm}
-                      color={colors.textSecondary}
-                    />
-                  </View>
-                  <View style={styles.predictionTextContainer}>
-                    <Text style={[styles.predictionMainText, { color: colors.text }]}>
-                      {item.structured_formatting.main_text}
-                    </Text>
-                    <Text style={[styles.predictionSecondaryText, { color: colors.textSecondary }]}>
-                      {item.structured_formatting.secondary_text}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-                {index < predictions.length - 1 && <View style={{ height: 1 }} />}
-              </View>
-            ))}
-          </ScrollView>
+            ItemSeparatorComponent={() => <View style={{ height: 1 }} />}
+          />
         </View>
       )}
 
@@ -400,7 +407,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xs,
     borderRadius: BorderRadius.lg,
     borderWidth: BorderWidth.thin,
-    maxHeight: 250,
     overflow: 'hidden',
     zIndex: 9999, // Very high z-index to appear above everything
     elevation: 12, // Android elevation for proper shadow and stacking

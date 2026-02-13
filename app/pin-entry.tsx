@@ -16,6 +16,7 @@ import { useEffect, useState, useCallback } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -105,141 +106,147 @@ export default function PinEntryScreen() {
 
   return (
     <SafeAreaView
-      edges={['top']}
+      edges={['top', 'bottom']}
       style={[styles.container, { backgroundColor: colors.backgroundSecondary }]}
     >
-      {/* Header */}
-      <View style={styles.header}>
-        <View
-          style={[
-            styles.logoContainer,
-            {
-              backgroundColor:
-                colorScheme === 'dark' ? Colors.primary.dark + '30' : Colors.primary[50],
-            },
-          ]}
-        >
-          <IconSymbol name="car.fill" size={IconSizes.xl * 2} color={Colors.primary.main} />
-        </View>
-        <Text style={styles.title}>Yoon</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          Entrez votre code PIN
-        </Text>
-      </View>
-
-      {/* PIN Dots */}
-      <View style={[styles.dotsContainer, shakeAnimation && styles.shake]}>
-        {[0, 1, 2, 3].map(index => (
-          <View
-            key={index}
-            style={[
-              styles.dot,
-              { borderColor: colors.border },
-              pin.length > index && styles.dotFilled,
-            ]}
-          />
-        ))}
-      </View>
-
-      {loading && (
-        <ActivityIndicator size="large" color={Colors.primary.main} style={styles.loader} />
-      )}
-
-      {/* Numeric Keypad */}
-      <View style={styles.keypad}>
-        <View style={styles.row}>
-          {['1', '2', '3'].map(num => (
-            <TouchableOpacity
-              key={num}
-              style={[styles.key, { backgroundColor: colors.card }]}
-              onPress={() => handleNumberPress(num)}
-              activeOpacity={0.7}
-              accessibilityLabel={`Chiffre ${num}`}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <View style={styles.row}>
-          {['4', '5', '6'].map(num => (
-            <TouchableOpacity
-              key={num}
-              style={[styles.key, { backgroundColor: colors.card }]}
-              onPress={() => handleNumberPress(num)}
-              activeOpacity={0.7}
-              accessibilityLabel={`Chiffre ${num}`}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <View style={styles.row}>
-          {['7', '8', '9'].map(num => (
-            <TouchableOpacity
-              key={num}
-              style={[styles.key, { backgroundColor: colors.card }]}
-              onPress={() => handleNumberPress(num)}
-              activeOpacity={0.7}
-              accessibilityLabel={`Chiffre ${num}`}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <View style={styles.row}>
-          {/* Bouton biométrie */}
-          {biometricAvailable ? (
-            <TouchableOpacity
-              style={[styles.key, { backgroundColor: colors.card }]}
-              onPress={handleBiometricLogin}
-              activeOpacity={0.7}
-              accessibilityLabel="Connexion biométrique"
-              accessibilityRole="button"
-            >
-              <IconSymbol name="faceid" size={IconSizes.lg} color={Colors.primary.main} />
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.key} />
-          )}
-
-          <TouchableOpacity
-            style={[styles.key, { backgroundColor: colors.card }]}
-            onPress={() => handleNumberPress('0')}
-            activeOpacity={0.7}
-            accessibilityLabel="Chiffre 0"
-            accessibilityRole="button"
-          >
-            <Text style={[styles.keyText, { color: colors.text }]}>0</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.key, { backgroundColor: colors.card }]}
-            onPress={handleDelete}
-            activeOpacity={0.7}
-            accessibilityLabel="Effacer"
-            accessibilityRole="button"
-          >
-            <IconSymbol name="delete.left" size={IconSizes.lg} color={colors.icon} />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Forgot PIN */}
-      <TouchableOpacity
-        style={styles.forgotButton}
-        onPress={handleForgotPin}
-        activeOpacity={0.7}
-        accessibilityLabel="PIN oublié ?"
-        accessibilityRole="button"
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
       >
-        <Text style={styles.forgotText}>PIN oublié ?</Text>
-      </TouchableOpacity>
+        {/* Header */}
+        <View style={styles.header}>
+          <View
+            style={[
+              styles.logoContainer,
+              {
+                backgroundColor:
+                  colorScheme === 'dark' ? Colors.primary.dark + '30' : Colors.primary[50],
+              },
+            ]}
+          >
+            <IconSymbol name="car.fill" size={IconSizes.xl * 2} color={Colors.primary.main} />
+          </View>
+          <Text style={styles.title}>Yoon</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            Entrez votre code PIN
+          </Text>
+        </View>
+
+        {/* PIN Dots */}
+        <View style={[styles.dotsContainer, shakeAnimation && styles.shake]}>
+          {[0, 1, 2, 3].map(index => (
+            <View
+              key={index}
+              style={[
+                styles.dot,
+                { borderColor: colors.border },
+                pin.length > index && styles.dotFilled,
+              ]}
+            />
+          ))}
+        </View>
+
+        {loading && (
+          <ActivityIndicator size="large" color={Colors.primary.main} style={styles.loader} />
+        )}
+
+        {/* Numeric Keypad */}
+        <View style={styles.keypad}>
+          <View style={styles.row}>
+            {['1', '2', '3'].map(num => (
+              <TouchableOpacity
+                key={num}
+                style={[styles.key, { backgroundColor: colors.card }]}
+                onPress={() => handleNumberPress(num)}
+                activeOpacity={0.7}
+                accessibilityLabel={`Chiffre ${num}`}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <View style={styles.row}>
+            {['4', '5', '6'].map(num => (
+              <TouchableOpacity
+                key={num}
+                style={[styles.key, { backgroundColor: colors.card }]}
+                onPress={() => handleNumberPress(num)}
+                activeOpacity={0.7}
+                accessibilityLabel={`Chiffre ${num}`}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <View style={styles.row}>
+            {['7', '8', '9'].map(num => (
+              <TouchableOpacity
+                key={num}
+                style={[styles.key, { backgroundColor: colors.card }]}
+                onPress={() => handleNumberPress(num)}
+                activeOpacity={0.7}
+                accessibilityLabel={`Chiffre ${num}`}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.keyText, { color: colors.text }]}>{num}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <View style={styles.row}>
+            {/* Bouton biométrie */}
+            {biometricAvailable ? (
+              <TouchableOpacity
+                style={[styles.key, { backgroundColor: colors.card }]}
+                onPress={handleBiometricLogin}
+                activeOpacity={0.7}
+                accessibilityLabel="Connexion biométrique"
+                accessibilityRole="button"
+              >
+                <IconSymbol name="faceid" size={IconSizes.lg} color={Colors.primary.main} />
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.key} />
+            )}
+
+            <TouchableOpacity
+              style={[styles.key, { backgroundColor: colors.card }]}
+              onPress={() => handleNumberPress('0')}
+              activeOpacity={0.7}
+              accessibilityLabel="Chiffre 0"
+              accessibilityRole="button"
+            >
+              <Text style={[styles.keyText, { color: colors.text }]}>0</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.key, { backgroundColor: colors.card }]}
+              onPress={handleDelete}
+              activeOpacity={0.7}
+              accessibilityLabel="Effacer"
+              accessibilityRole="button"
+            >
+              <IconSymbol name="delete.left" size={IconSizes.lg} color={colors.icon} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Forgot PIN */}
+        <TouchableOpacity
+          style={styles.forgotButton}
+          onPress={handleForgotPin}
+          activeOpacity={0.7}
+          accessibilityLabel="PIN oublié ?"
+          accessibilityRole="button"
+        >
+          <Text style={styles.forgotText}>PIN oublié ?</Text>
+        </TouchableOpacity>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -247,14 +254,18 @@ export default function PinEntryScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'space-between',
-    paddingVertical: Spacing['3xl'],
+  },
+
+  scrollContent: {
+    flexGrow: 1,
+    paddingVertical: Spacing.lg,
+    paddingBottom: Spacing['2xl'],
   },
 
   // Header
   header: {
     alignItems: 'center',
-    paddingTop: Spacing['2xl'],
+    marginBottom: Spacing.xl,
   },
 
   logoContainer: {

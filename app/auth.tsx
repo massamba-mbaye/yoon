@@ -11,9 +11,10 @@ import {
   Typography,
 } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { AuthService } from '@/services/authService';
 import { router } from 'expo-router';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -46,11 +47,17 @@ export default function AuthScreen() {
       return;
     }
 
+    // Validation du mot de passe
+    if (password.length < 6) {
+      Alert.alert('Erreur', 'Le mot de passe doit contenir au moins 6 caractères');
+      return;
+    }
+
     try {
       setLoading(true);
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
 
-      // NOUVEAU CODE
+      // Créer le profil utilisateur dans Firestore
       await setDoc(doc(db, 'users', userCredential.user.uid), {
         name,
         email,
@@ -67,7 +74,39 @@ export default function AuthScreen() {
         params: { email, password },
       });
     } catch (error: any) {
-      Alert.alert('Erreur', error.message);
+      console.error('Erreur inscription:', error);
+
+      // Gestion des erreurs Firebase avec messages en français
+      if (error.code === 'auth/email-already-in-use') {
+        Alert.alert(
+          'Email déjà utilisé',
+          'Un compte existe déjà avec cet email. Utilisez "Connexion" pour vous connecter.',
+          [
+            { text: 'OK', style: 'cancel' },
+            {
+              text: 'Se connecter',
+              style: 'default',
+              onPress: () => setIsLogin(true),
+            },
+          ]
+        );
+      } else if (error.code === 'auth/invalid-email') {
+        Alert.alert('Email invalide', "L'adresse email n'est pas valide.");
+      } else if (error.code === 'auth/weak-password') {
+        Alert.alert('Mot de passe faible', 'Le mot de passe doit contenir au moins 6 caractères.');
+      } else if (error.code === 'auth/operation-not-allowed') {
+        Alert.alert('Erreur', "L'inscription par email est désactivée. Contactez le support.");
+      } else if (error.code === 'auth/network-request-failed') {
+        Alert.alert(
+          'Erreur réseau',
+          'Impossible de se connecter au serveur. Vérifiez votre connexion internet.'
+        );
+      } else {
+        Alert.alert(
+          'Erreur',
+          'Une erreur est survenue lors de la création du compte. Veuillez réessayer.'
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -81,10 +120,46 @@ export default function AuthScreen() {
 
     try {
       setLoading(true);
-      await signInWithEmailAndPassword(auth, email, password);
-      router.replace('/(tabs)');
-    } catch {
-      Alert.alert('Erreur', 'Email ou mot de passe incorrect');
+
+      // Connexion Firebase Auth
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+
+      // CRITIQUE: Vérifier que l'utilisateur existe dans Firestore
+      const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
+
+      if (!userDoc.exists()) {
+        // L'utilisateur existe dans Auth mais pas dans Firestore
+        await auth.signOut();
+        Alert.alert(
+          'Compte introuvable',
+          "Votre compte n'existe pas dans notre base de données. Veuillez créer un nouveau compte."
+        );
+        return;
+      }
+
+      // Vérifier si un PIN existe
+      const hasPin = await AuthService.hasPin();
+
+      if (hasPin) {
+        // PIN configuré → aller directement à l'application
+        router.replace('/(tabs)');
+      } else {
+        // Pas de PIN → proposer la configuration
+        router.replace({
+          pathname: '/pin-setup' as any,
+          params: { email, password },
+        });
+      }
+    } catch (error: any) {
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+        Alert.alert('Erreur', 'Email ou mot de passe incorrect');
+      } else if (error.code === 'auth/invalid-email') {
+        Alert.alert('Erreur', 'Email invalide');
+      } else if (error.code === 'auth/user-disabled') {
+        Alert.alert('Compte désactivé', 'Votre compte a été désactivé. Contactez le support.');
+      } else {
+        Alert.alert('Erreur', 'Une erreur est survenue. Veuillez réessayer.');
+      }
     } finally {
       setLoading(false);
     }

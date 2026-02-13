@@ -141,11 +141,32 @@ export default function TripDetailsScreen() {
               try {
                 setBookingLoading(true);
 
+                console.log('🔍 Starting booking process...');
+                console.log('User ID:', user.uid);
+                console.log('Trip ID:', trip.id);
+
+                // CRITIQUE: Vérifier que l'utilisateur existe dans Firestore
                 const userDoc = await getDoc(doc(db, 'users', user.uid));
-                const userData = userDoc.exists() ? (userDoc.data() as FirestoreUserData) : null;
+
+                if (!userDoc.exists()) {
+                  Alert.alert(
+                    'Compte introuvable',
+                    "Votre compte n'existe pas dans notre base de données. Veuillez vous reconnecter."
+                  );
+                  await auth.signOut();
+                  router.replace('/auth');
+                  return;
+                }
+
+                const userData = userDoc.data() as FirestoreUserData;
+                console.log('✅ User data retrieved:', {
+                  name: userData?.name,
+                  phone: userData?.phone,
+                });
 
                 // Create booking
-                await addDoc(collection(db, 'bookings'), {
+                console.log('📝 Creating booking document...');
+                const bookingData = {
                   tripId: trip.id,
                   passengerId: user.uid,
                   passengerName: userData?.name || 'Utilisateur',
@@ -156,13 +177,19 @@ export default function TripDetailsScreen() {
                   message: message.trim() || '',
                   status: 'confirmed',
                   createdAt: new Date().toISOString(),
-                });
+                };
+                console.log('Booking data:', bookingData);
+
+                await addDoc(collection(db, 'bookings'), bookingData);
+                console.log('✅ Booking created successfully');
 
                 // Update trip available seats
+                console.log('📝 Updating trip seats...');
                 const tripRef = doc(db, 'trips', trip.id);
                 await updateDoc(tripRef, {
                   availableSeats: increment(-seats),
                 });
+                console.log('✅ Trip seats updated');
 
                 // Send notification to driver
                 try {
@@ -209,18 +236,32 @@ export default function TripDetailsScreen() {
                   },
                 ]);
               } catch (error) {
-                console.error('Erreur réservation:', error);
+                console.error('❌ Erreur réservation complète:', error);
+                if (error instanceof Error) {
+                  console.error('Message:', error.message);
+                  console.error('Stack:', error.stack);
+                }
                 setBookingLoading(false);
-                Alert.alert('Erreur', 'Impossible de réserver. Veuillez réessayer.');
+                Alert.alert(
+                  'Erreur',
+                  `Impossible de réserver: ${error instanceof Error ? error.message : 'Erreur inconnue'}`
+                );
               }
             },
           },
         ]
       );
     } catch (error) {
-      console.error('Erreur vérification réservation:', error);
+      console.error('❌ Erreur vérification réservation:', error);
+      if (error instanceof Error) {
+        console.error('Message:', error.message);
+        console.error('Stack:', error.stack);
+      }
       setBookingLoading(false);
-      Alert.alert('Erreur', 'Une erreur est survenue. Veuillez réessayer.');
+      Alert.alert(
+        'Erreur',
+        `Erreur lors de la vérification: ${error instanceof Error ? error.message : 'Erreur inconnue'}`
+      );
     }
   };
 

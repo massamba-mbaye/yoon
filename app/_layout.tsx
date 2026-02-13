@@ -1,10 +1,11 @@
-import { auth } from '@/config/firebase';
+import { auth, db } from '@/config/firebase';
 import { registerForPushNotificationsAsync } from '@/config/notifications';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { AuthService } from '@/services/authService';
 import * as Notifications from 'expo-notifications';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { onAuthStateChanged, User } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
 
 // ===== TYPES POUR LES NOTIFICATIONS =====
@@ -59,16 +60,37 @@ export default function RootLayout() {
   // ===== GESTION DE L'AUTHENTIFICATION =====
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async currentUser => {
-      setUser(currentUser);
-      setInitializing(false);
-
-      // Enregistrer pour les notifications si connecté (non-bloquant)
+      // CRITIQUE: Vérifier que l'utilisateur existe dans Firestore
       if (currentUser) {
-        registerForPushNotificationsAsync(currentUser.uid).catch(error => {
-          console.error("Erreur lors de l'enregistrement des notifications:", error);
-          // L'app continue même si les notifications échouent
-        });
+        try {
+          const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+
+          if (!userDoc.exists()) {
+            // Utilisateur existe dans Auth mais pas dans Firestore
+            console.warn('Utilisateur trouvé dans Auth mais absent de Firestore. Déconnexion...');
+            await auth.signOut();
+            setUser(null);
+            setInitializing(false);
+            return;
+          }
+
+          // Utilisateur valide
+          setUser(currentUser);
+
+          // Enregistrer pour les notifications (non-bloquant)
+          registerForPushNotificationsAsync(currentUser.uid).catch(error => {
+            console.error("Erreur lors de l'enregistrement des notifications:", error);
+          });
+        } catch (error) {
+          console.error('Erreur lors de la vérification utilisateur:', error);
+          // En cas d'erreur réseau, on laisse passer mais on log
+          setUser(currentUser);
+        }
+      } else {
+        setUser(null);
       }
+
+      setInitializing(false);
     });
 
     return unsubscribe;
