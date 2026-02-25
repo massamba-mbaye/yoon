@@ -4,7 +4,6 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { v4 as uuidv4 } from 'uuid';
 import {
   QueuedNotification,
   NotificationPayload,
@@ -29,7 +28,7 @@ class NotificationQueueService {
 
   async addToQueue(payload: NotificationPayload): Promise<string> {
     const queue = await this.getQueue();
-    const id = uuidv4();
+    const id = `notif_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
     const notification: QueuedNotification = {
       id,
       payload,

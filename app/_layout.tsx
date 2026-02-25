@@ -38,6 +38,7 @@ const VALID_SCREENS = [
   '/my-bookings',
   '/my-trips',
   '/trip-passengers',
+  '/booking-request',
   '/pin-entry',
   '/pin-setup',
 ] as const;
@@ -164,6 +165,7 @@ export default function RootLayout() {
       'my-trips',
       'my-bookings',
       'trip-passengers',
+      'booking-request',
       'pin-setup',
       'pin-entry',
     ];
@@ -226,6 +228,13 @@ export default function RootLayout() {
         />
         <Stack.Screen
           name="trip-passengers"
+          options={{
+            headerShown: false,
+            presentation: 'card',
+          }}
+        />
+        <Stack.Screen
+          name="booking-request"
           options={{
             headerShown: false,
             presentation: 'card',

@@ -1,51 +1,93 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Fonction helper pour vérifier l'authentification
+
+    // Helper functions
     function isAuthenticated() {
       return request.auth != null;
     }
 
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
 
-    // Users: lecture publique, écriture seulement par le propriétaire
+    function userExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // Users collection
+    // Note: update autorisé pour tout utilisateur authentifié car les transactions
+    // de réservation nécessitent la mise à jour du crédit du conducteur par le passager.
+    // En production, utiliser Cloud Functions pour sécuriser ces opérations.
     match /users/{userId} {
-      allow read: if true;
-      allow write: if isOwner(userId);
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isOwner(userId);
+      allow update: if isAuthenticated() && userExists();
+      allow delete: if false;
     }
 
-    // Trips: lecture publique pour les trajets actifs, écriture par authentifiés
+    // Trips collection
     match /trips/{tripId} {
-      allow read: if true;
-      allow create: if isAuthenticated();
-      allow update, delete: if isAuthenticated() && resource.data.driverId == request.auth.uid;
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated()
+                    && userExists()
+                    && request.resource.data.driverId == request.auth.uid
+                    && request.resource.data.status == 'upcoming'
+                    && request.resource.data.availableSeats <= request.resource.data.totalSeats;
+
+      allow update: if isAuthenticated()
+                    && userExists()
+                    && request.resource.data.driverId == resource.data.driverId;
+
+      allow delete: if isAuthenticated()
+                    && resource.data.driverId == request.auth.uid;
     }
 
-    // Bookings: seulement accessible par les utilisateurs concernés
+    // Bookings collection
     match /bookings/{bookingId} {
-      allow read: if isAuthenticated() &&
-        (resource.data.passengerId == request.auth.uid ||
-         resource.data.driverId == request.auth.uid);
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated() &&
-        (resource.data.passengerId == request.auth.uid ||
-         resource.data.driverId == request.auth.uid);
-      allow delete: if isAuthenticated() && resource.data.passengerId == request.auth.uid;
+      allow read: if isAuthenticated()
+                  && (resource.data.passengerId == request.auth.uid
+                      || resource.data.driverId == request.auth.uid);
+
+      allow create: if isAuthenticated()
+                    && userExists()
+                    && request.resource.data.passengerId == request.auth.uid
+                    && request.resource.data.status in ['pending', 'confirmed']
+                    && request.resource.data.seatsBooked > 0;
+
+      allow update: if isAuthenticated()
+                    && (resource.data.passengerId == request.auth.uid
+                        || resource.data.driverId == request.auth.uid);
+
+      allow delete: if isAuthenticated()
+                    && resource.data.passengerId == request.auth.uid;
     }
 
-    // Messages: accessible par expéditeur et destinataire
+    // Credit Transactions collection
+    match /creditTransactions/{transactionId} {
+      allow read: if isAuthenticated()
+                  && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated()
+                    && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Notifications collection
+    match /notifications/{notifId} {
+      allow read: if isAuthenticated()
+                  && resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated()
+                    && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated();
+      allow delete: if false;
+    }
+
+    // Messages collection (existante, conservée)
     match /messages/{messageId} {
-      allow read: if isAuthenticated() &&
-        (resource.data.senderId == request.auth.uid ||
-         resource.data.receiverId == request.auth.uid);
-      allow create: if isAuthenticated();
-    }
-
-    // Notifications: accessible uniquement par le destinataire
-    match /notifications/{notificationId} {
-      allow read, update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated()
+                  && (resource.data.senderId == request.auth.uid
+                      || resource.data.receiverId == request.auth.uid);
       allow create: if isAuthenticated();
     }
   }

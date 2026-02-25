@@ -65,6 +65,14 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen
+        name="credit"
+        options={{
+          title: 'Crédit',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="creditcard.fill" color={color} />,
+        }}
+      />
+
+      <Tabs.Screen
         name="mes-trajets"
         options={{
           title: 'Mes Trajets',

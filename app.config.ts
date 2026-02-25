@@ -5,7 +5,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Yoon',
   slug: 'yoon',
-  version: '1.0.0',
+  version: '3.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'yoon',
@@ -94,6 +94,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     firebaseMessagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
     firebaseAppId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
     hereMapsApiKey: process.env.EXPO_PUBLIC_HERE_MAPS_API_KEY,
+    waveUseMock: process.env.EXPO_PUBLIC_WAVE_USE_MOCK !== 'false',
+    waveApiKey: process.env.EXPO_PUBLIC_WAVE_API_KEY,
   },
   owner: 'massambambaye',
 });

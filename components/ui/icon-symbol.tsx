@@ -73,6 +73,13 @@ const MAPPING = {
   'trash.fill': { name: 'trash', type: 'FontAwesome5', solid: true },
   minus: { name: 'minus', type: 'FontAwesome5', solid: true },
   plus: { name: 'plus', type: 'FontAwesome5', solid: true },
+
+  // Crédit et paiement
+  'creditcard.fill': { name: 'credit-card', type: 'FontAwesome5', solid: true },
+  'minus.circle.fill': { name: 'minus-circle', type: 'FontAwesome5', solid: true },
+  'arrow.uturn.left.circle.fill': { name: 'undo', type: 'FontAwesome5', solid: true },
+  'circle.fill': { name: 'circle', type: 'FontAwesome5', solid: true },
+  clock: { name: 'clock', type: 'FontAwesome5' },
 };
 
 type IconSymbolName = keyof typeof MAPPING;
