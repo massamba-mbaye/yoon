@@ -22,9 +22,10 @@ import {
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { auth, db } from '@/config/firebase';
-import { doc, getDoc, updateDoc, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, increment, Timestamp } from 'firebase/firestore';
 import { NotificationType } from '@/types/notifications';
 import { sendPushNotification } from '@/config/notifications';
+import { CreditService } from '@/services/credit/creditService';
 import { FirestoreUserData } from '@/types/global';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -56,13 +57,13 @@ export default function BookingRequestScreen() {
     try {
       setLoading(true);
 
-      if (!id || !senderId) {
+      if (!id) {
         Alert.alert('Erreur', 'Paramètres manquants');
         return;
       }
 
-      // Fetch booking request from Firebase
-      const bookingRef = doc(db, 'bookingRequests', id as string);
+      // Read from the 'bookings' collection (not the legacy 'bookingRequests' collection)
+      const bookingRef = doc(db, 'bookings', id as string);
       const bookingSnapshot = await getDoc(bookingRef);
 
       if (!bookingSnapshot.exists()) {
@@ -71,23 +72,23 @@ export default function BookingRequestScreen() {
       }
 
       const data = bookingSnapshot.data();
-
-      // Convert Firestore timestamps to Date objects
-      const createdAt = data.createdAt?.toDate?.() || new Date();
+      const snapshot = data.tripSnapshot || {};
 
       const bookingRequest: BookingRequest = {
         id: bookingSnapshot.id,
-        senderId: data.senderId || '',
-        senderName: data.senderName || 'Utilisateur inconnu',
-        senderPhone: data.senderPhone,
+        senderId: data.passengerId || (senderId as string) || '',
+        senderName: data.passengerName || 'Utilisateur inconnu',
+        senderPhone: data.passengerPhone,
         tripId: data.tripId || '',
-        tripRoute: data.tripRoute || '',
-        departureDate: new Date(data.createdAt?.toDate?.() || Date.now()),
-        requestedSeats: data.requestedSeats || 1,
+        tripRoute: `${snapshot.departure || ''} → ${snapshot.destination || ''}`,
+        departureDate: snapshot.date
+          ? new Date(`${snapshot.date}T${snapshot.time || '00:00'}`)
+          : new Date(),
+        requestedSeats: data.seatsBooked || 1,
         message: data.message || '',
-        status: data.status || 'pending',
-        createdAt,
-        price: data.price || 0,
+        status: data.status === 'pending' ? 'pending' : data.status === 'confirmed' ? 'accepted' : 'rejected',
+        createdAt: data.createdAt ? new Date(data.createdAt) : new Date(),
+        price: data.totalPrice ? data.totalPrice / (data.seatsBooked || 1) : 0,
       };
 
       setRequest(bookingRequest);
@@ -114,16 +115,17 @@ export default function BookingRequestScreen() {
         return;
       }
 
-      // Update booking request status to 'accepted' in Firebase
-      const bookingRef = doc(db, 'bookingRequests', request.id);
-      await updateDoc(bookingRef, {
-        status: 'accepted',
-        updatedAt: Timestamp.now(),
+      const now = new Date().toISOString();
+
+      // Update booking status to 'confirmed' in the bookings collection
+      await updateDoc(doc(db, 'bookings', request.id), {
+        status: 'confirmed',
+        acceptedAt: now,
+        updatedAt: now,
       });
 
       // Send notification to passenger
       try {
-        console.log('📤 Sending acceptance notification to passenger...');
         const passengerDoc = await getDoc(doc(db, 'users', request.senderId));
         const passengerData = passengerDoc.exists()
           ? (passengerDoc.data() as FirestoreUserData)
@@ -132,7 +134,7 @@ export default function BookingRequestScreen() {
         if (passengerData?.pushToken) {
           await sendPushNotification(
             passengerData.pushToken,
-            '✅ Réservation acceptée !',
+            '✅ Réservation confirmée !',
             `Votre demande pour ${request.tripRoute} a été acceptée par le conducteur.`,
             {
               type: NotificationType.BOOKING_CONFIRMED,
@@ -141,17 +143,14 @@ export default function BookingRequestScreen() {
               bookingId: request.id,
             }
           );
-          console.log('✅ Notification sent to passenger');
-        } else {
-          console.log('⚠️ Passenger has no pushToken');
         }
       } catch (notifError) {
         console.error('❌ Error sending notification:', notifError);
       }
 
       Alert.alert(
-        'Succès',
-        'Demande acceptée. Vous pouvez maintenant contacter le passager via WhatsApp.',
+        'Réservation confirmée',
+        'Le passager a été notifié. Vous pouvez le contacter via WhatsApp.',
         [
           { text: 'Plus tard', style: 'cancel' },
           {
@@ -159,7 +158,7 @@ export default function BookingRequestScreen() {
             onPress: async () => {
               if (request.senderPhone) {
                 const cleanPhone = request.senderPhone.replace(/[^\d+]/g, '');
-                const message = `Bonjour ${request.senderName}, j'ai accepté votre demande de réservation pour le trajet ${request.tripRoute}.`;
+                const message = `Bonjour ${request.senderName}, j'ai confirmé votre réservation pour le trajet ${request.tripRoute}.`;
                 const whatsappUrl = `whatsapp://send?phone=${cleanPhone}&text=${encodeURIComponent(message)}`;
 
                 const canOpen = await Linking.canOpenURL(whatsappUrl);
@@ -193,16 +192,38 @@ export default function BookingRequestScreen() {
           try {
             setResponding(true);
 
-            // Update booking request status to 'rejected' in Firebase
-            const bookingRef = doc(db, 'bookingRequests', request.id);
-            await updateDoc(bookingRef, {
-              status: 'rejected',
-              updatedAt: Timestamp.now(),
+            const now = new Date().toISOString();
+
+            // Update booking status to 'cancelled_by_driver'
+            await updateDoc(doc(db, 'bookings', request.id), {
+              status: 'cancelled_by_driver',
+              rejectedAt: now,
+              updatedAt: now,
             });
+
+            // Restore seats on the trip
+            await updateDoc(doc(db, 'trips', request.tripId), {
+              availableSeats: increment(request.requestedSeats),
+              updatedAt: now,
+            });
+
+            // Refund commission to driver (they paid when booking was created)
+            try {
+              const commission = Math.ceil(
+                request.price * request.requestedSeats * 0.1
+              );
+              await CreditService.refundCreditForCancellation(
+                currentUser.uid,
+                request.id,
+                request.tripId,
+                commission
+              );
+            } catch (refundError) {
+              console.error('Error refunding credit:', refundError);
+            }
 
             // Send notification to passenger
             try {
-              console.log('📤 Sending rejection notification to passenger...');
               const passengerDoc = await getDoc(doc(db, 'users', request.senderId));
               const passengerData = passengerDoc.exists()
                 ? (passengerDoc.data() as FirestoreUserData)
@@ -215,19 +236,16 @@ export default function BookingRequestScreen() {
                   `Votre demande pour ${request.tripRoute} a été refusée par le conducteur.`,
                   {
                     type: NotificationType.BOOKING_CANCELLED,
-                    screen: '/explore',
+                    screen: '/(tabs)',
                     tripId: request.tripId,
                   }
                 );
-                console.log('✅ Notification sent to passenger');
-              } else {
-                console.log('⚠️ Passenger has no pushToken');
               }
             } catch (notifError) {
               console.error('❌ Error sending notification:', notifError);
             }
 
-            Alert.alert('Succès', 'Demande rejetée.');
+            Alert.alert('Demande refusée', 'Le passager a été notifié.');
             router.back();
           } catch (error) {
             console.error('Error rejecting request:', error);

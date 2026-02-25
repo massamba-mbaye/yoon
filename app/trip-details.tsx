@@ -12,17 +12,17 @@ import {
   Typography,
 } from '@/constants/theme';
 import { FirestoreUserData } from '@/types/global';
+import { CreditService } from '@/services/credit/creditService';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  addDoc,
   collection,
   doc,
   getDoc,
   getDocs,
   increment,
   query,
-  updateDoc,
+  runTransaction,
   where,
 } from 'firebase/firestore';
 import { useEffect, useState, useCallback } from 'react';
@@ -100,6 +100,18 @@ export default function TripDetailsScreen() {
         return;
       }
 
+      if (!trip) {
+        setBookingLoading(false);
+        return;
+      }
+
+      // Prevent driver from booking their own trip
+      if (user.uid === trip.driverId) {
+        Alert.alert('Erreur', 'Vous ne pouvez pas réserver votre propre trajet');
+        setBookingLoading(false);
+        return;
+      }
+
       const seats = parseInt(seatsToBook, 10);
       if (isNaN(seats) || seats < 1 || seats > (trip?.availableSeats || 0)) {
         Alert.alert('Erreur', `Veuillez saisir un nombre entre 1 et ${trip?.availableSeats}`);
@@ -107,21 +119,20 @@ export default function TripDetailsScreen() {
         return;
       }
 
-      if (!trip) {
-        setBookingLoading(false);
-        return;
-      }
-
-      // Check for existing bookings
+      // Check for existing active bookings (before showing confirm dialog)
       const q = query(
         collection(db, 'bookings'),
         where('tripId', '==', trip.id),
         where('passengerId', '==', user.uid)
       );
       const existingBookings = await getDocs(q);
+      const activeBooking = existingBookings.docs.find(d => {
+        const s = d.data().status;
+        return s === 'pending' || s === 'confirmed';
+      });
 
-      if (!existingBookings.empty) {
-        Alert.alert('Erreur', 'Vous avez déjà une réservation pour ce trajet');
+      if (activeBooking) {
+        Alert.alert('Erreur', 'Vous avez déjà une réservation active pour ce trajet');
         setBookingLoading(false);
         return;
       }
@@ -141,10 +152,6 @@ export default function TripDetailsScreen() {
               try {
                 setBookingLoading(true);
 
-                console.log('🔍 Starting booking process...');
-                console.log('User ID:', user.uid);
-                console.log('Trip ID:', trip.id);
-
                 // CRITIQUE: Vérifier que l'utilisateur existe dans Firestore
                 const userDoc = await getDoc(doc(db, 'users', user.uid));
 
@@ -159,68 +166,93 @@ export default function TripDetailsScreen() {
                 }
 
                 const userData = userDoc.data() as FirestoreUserData;
-                console.log('✅ User data retrieved:', {
-                  name: userData?.name,
-                  phone: userData?.phone,
+
+                // Pre-generate booking document reference for use inside the transaction
+                const bookingRef = doc(collection(db, 'bookings'));
+                const now = new Date().toISOString();
+
+                // Atomic transaction: verify seats, create booking, decrement trip seats
+                await runTransaction(db, async txn => {
+                  const freshTripDoc = await txn.get(doc(db, 'trips', trip.id));
+                  if (!freshTripDoc.exists()) {
+                    throw new Error('Ce trajet n\'existe plus');
+                  }
+
+                  const freshTrip = freshTripDoc.data();
+                  if ((freshTrip.availableSeats || 0) < seats) {
+                    throw new Error(
+                      `Il ne reste que ${freshTrip.availableSeats} place(s) disponible(s)`
+                    );
+                  }
+
+                  txn.set(bookingRef, {
+                    tripId: trip.id,
+                    passengerId: user.uid,
+                    passengerName: userData?.name || 'Utilisateur',
+                    passengerPhone: userData?.phone || '',
+                    passengerRating: (userData as any)?.rating || 5,
+                    passengerReliabilityScore: (userData as any)?.reliabilityScore || 100,
+                    passengerCancellationRate:
+                      (userData as any)?.totalTripsAsPassenger > 0
+                        ? ((userData as any)?.totalCancellationsAsPassenger || 0) /
+                          (userData as any).totalTripsAsPassenger
+                        : 0,
+                    passengerTripsCount: (userData as any)?.totalTripsAsPassenger || 0,
+                    driverId: trip.driverId,
+                    seatsBooked: seats,
+                    totalPrice: seats * trip.price,
+                    message: message.trim() || '',
+                    status: 'pending',
+                    tripSnapshot: {
+                      departure: trip.departure,
+                      destination: trip.destination,
+                      date: trip.date,
+                      time: trip.time,
+                      distance: (freshTrip as any).distance || 0,
+                      driverName: trip.driverName,
+                    },
+                    createdAt: now,
+                    updatedAt: now,
+                  });
+
+                  txn.update(doc(db, 'trips', trip.id), {
+                    availableSeats: increment(-seats),
+                    updatedAt: now,
+                  });
                 });
 
-                // Create booking
-                console.log('📝 Creating booking document...');
-                const bookingData = {
-                  tripId: trip.id,
-                  passengerId: user.uid,
-                  passengerName: userData?.name || 'Utilisateur',
-                  passengerPhone: userData?.phone || '',
-                  driverId: trip.driverId,
-                  seatsBooked: seats,
-                  totalPrice: seats * trip.price,
-                  message: message.trim() || '',
-                  status: 'confirmed',
-                  createdAt: new Date().toISOString(),
-                };
-                console.log('Booking data:', bookingData);
-
-                await addDoc(collection(db, 'bookings'), bookingData);
-                console.log('✅ Booking created successfully');
-
-                // Update trip available seats
-                console.log('📝 Updating trip seats...');
-                const tripRef = doc(db, 'trips', trip.id);
-                await updateDoc(tripRef, {
-                  availableSeats: increment(-seats),
-                });
-                console.log('✅ Trip seats updated');
+                // Deduct commission from driver's credit balance (non-atomic post-booking step)
+                try {
+                  await CreditService.deductCreditForBooking(
+                    trip.driverId,
+                    bookingRef.id,
+                    trip.id,
+                    seats,
+                    trip.price
+                  );
+                } catch (creditError) {
+                  // Log but don't fail the booking — alert driver separately
+                  console.error('❌ Credit deduction failed:', creditError);
+                }
 
                 // Send notification to driver
                 try {
-                  console.log('🔍 Searching for driver ID:', trip.driverId);
-
                   const driverDoc = await getDoc(doc(db, 'users', trip.driverId));
                   const driverData = driverDoc.exists()
                     ? (driverDoc.data() as FirestoreUserData)
                     : null;
 
-                  console.log('👤 Driver data:', {
-                    exists: driverDoc.exists(),
-                    hasPushToken: !!driverData?.pushToken,
-                  });
-
                   if (driverData?.pushToken) {
-                    console.log('📤 Sending notification to driver...');
-
-                    const result = await sendPushNotification(
+                    await sendPushNotification(
                       driverData.pushToken,
-                      '🎉 New booking!',
-                      `${userData?.name || 'A passenger'} booked ${seats} seat(s) for ${trip.departure} → ${trip.destination}`,
+                      '🎉 Nouvelle réservation !',
+                      `${userData?.name || 'Un passager'} a réservé ${seats} place(s) pour ${trip.departure} → ${trip.destination}`,
                       {
                         screen: '/my-trips',
                         tripId: trip.id,
+                        bookingId: bookingRef.id,
                       }
                     );
-
-                    console.log('✅ Notification sent:', result);
-                  } else {
-                    console.log('⚠️ Driver has no pushToken - notification not sent');
                   }
                 } catch (notifError) {
                   console.error('❌ Error sending notification:', notifError);
@@ -228,23 +260,17 @@ export default function TripDetailsScreen() {
 
                 setBookingLoading(false);
 
-                // Show success alert
-                Alert.alert('Succès', 'Votre réservation a été confirmée !', [
-                  {
-                    text: 'OK',
-                    onPress: () => router.back(),
-                  },
-                ]);
+                Alert.alert(
+                  'Réservation envoyée',
+                  'Votre demande a été envoyée au conducteur. Vous serez notifié(e) une fois confirmée.',
+                  [{ text: 'OK', onPress: () => router.back() }]
+                );
               } catch (error) {
-                console.error('❌ Erreur réservation complète:', error);
-                if (error instanceof Error) {
-                  console.error('Message:', error.message);
-                  console.error('Stack:', error.stack);
-                }
+                console.error('❌ Erreur réservation:', error);
                 setBookingLoading(false);
                 Alert.alert(
                   'Erreur',
-                  `Impossible de réserver: ${error instanceof Error ? error.message : 'Erreur inconnue'}`
+                  error instanceof Error ? error.message : 'Impossible de réserver'
                 );
               }
             },
@@ -253,14 +279,10 @@ export default function TripDetailsScreen() {
       );
     } catch (error) {
       console.error('❌ Erreur vérification réservation:', error);
-      if (error instanceof Error) {
-        console.error('Message:', error.message);
-        console.error('Stack:', error.stack);
-      }
       setBookingLoading(false);
       Alert.alert(
         'Erreur',
-        `Erreur lors de la vérification: ${error instanceof Error ? error.message : 'Erreur inconnue'}`
+        error instanceof Error ? error.message : 'Erreur lors de la vérification'
       );
     }
   };

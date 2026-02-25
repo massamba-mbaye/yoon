@@ -11,6 +11,12 @@ const KEYS = {
   BIOMETRIC_ENABLED: 'biometric_enabled',
 };
 
+// Common weak PINs that are trivially guessable
+const WEAK_PINS = new Set([
+  '0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999',
+  '1234', '4321', '1230', '0123', '1010', '2020', '1122', '1212', '0101', '2580',
+]);
+
 interface PinSetupData {
   pin: string;
   email: string;
@@ -25,6 +31,11 @@ export class PinService {
   static async setupPin(data: PinSetupData): Promise<void> {
     if (!data.pin || data.pin.length !== 4 || !/^\d{4}$/.test(data.pin)) {
       throw new Error('Le PIN doit contenir exactement 4 chiffres');
+    }
+    if (WEAK_PINS.has(data.pin)) {
+      throw new Error(
+        'Ce PIN est trop facile à deviner. Choisissez une combinaison moins prévisible.'
+      );
     }
     if (!data.email || !data.password) {
       throw new Error('Email et mot de passe requis');

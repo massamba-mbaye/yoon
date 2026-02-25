@@ -11,9 +11,12 @@ import {
   TouchTargets,
   Typography,
 } from '@/constants/theme';
+import { CreditService } from '@/services/credit/creditService';
+import { sendPushNotification } from '@/config/notifications';
+import { FirestoreUserData } from '@/types/global';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useRouter } from 'expo-router';
-import { collection, deleteDoc, doc, getDocs, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, updateDoc, where } from 'firebase/firestore';
 import { useEffect, useState, useCallback } from 'react';
 import {
   ActivityIndicator,
@@ -88,23 +91,91 @@ export default function MyTripsScreen() {
   }, [loadMyTrips]);
 
   const handleDeleteTrip = (tripId: string): void => {
-    Alert.alert('Supprimer le trajet', 'Êtes-vous sûr de vouloir supprimer ce trajet ?', [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Supprimer',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await deleteDoc(doc(db, 'trips', tripId));
-            setTrips(trips.filter(t => t.id !== tripId));
-            Alert.alert('Succès', 'Trajet supprimé');
-          } catch (error) {
-            console.error('Erreur suppression:', error);
-            Alert.alert('Erreur', 'Impossible de supprimer le trajet');
-          }
+    const trip = trips.find(t => t.id === tripId);
+    Alert.alert(
+      'Annuler le trajet',
+      'Êtes-vous sûr de vouloir annuler ce trajet ? Les passagers seront notifiés et votre score pourrait être affecté.',
+      [
+        { text: 'Non', style: 'cancel' },
+        {
+          text: 'Oui, annuler',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const now = new Date().toISOString();
+
+              // Update trip status to cancelled instead of deleting
+              await updateDoc(doc(db, 'trips', tripId), {
+                status: 'cancelled',
+                updatedAt: now,
+              });
+
+              // Find all active bookings for this trip and cancel them + notify passengers
+              const bookingsQuery = query(
+                collection(db, 'bookings'),
+                where('tripId', '==', tripId)
+              );
+              const bookingsSnap = await getDocs(bookingsQuery);
+
+              for (const bookingDoc of bookingsSnap.docs) {
+                const bookingData = bookingDoc.data();
+                const isActive =
+                  bookingData.status === 'pending' || bookingData.status === 'confirmed';
+
+                if (isActive) {
+                  // Cancel the booking
+                  await updateDoc(doc(db, 'bookings', bookingDoc.id), {
+                    status: 'cancelled_by_driver',
+                    cancelledAt: now,
+                    updatedAt: now,
+                  });
+
+                  // Notify passenger
+                  try {
+                    const passengerDoc = await getDoc(doc(db, 'users', bookingData.passengerId));
+                    const passengerData = passengerDoc.exists()
+                      ? (passengerDoc.data() as FirestoreUserData)
+                      : null;
+
+                    if (passengerData?.pushToken) {
+                      await sendPushNotification(
+                        passengerData.pushToken,
+                        '❌ Trajet annulé',
+                        `Le conducteur a annulé le trajet ${trip?.departure ?? ''} → ${trip?.destination ?? ''}.`,
+                        { screen: '/my-bookings', tripId, bookingId: bookingDoc.id }
+                      );
+                    }
+                  } catch (notifError) {
+                    console.error('Error notifying passenger:', notifError);
+                  }
+                }
+              }
+
+              // Apply driver cancellation penalty
+              try {
+                const user = auth.currentUser;
+                if (user && trip?.date) {
+                  await CreditService.applyDriverCancellationPenalty(
+                    user.uid,
+                    tripId,
+                    trip.date,
+                    0 // credit already deducted per booking — pass 0 here
+                  );
+                }
+              } catch (penaltyError) {
+                console.error('Error applying driver penalty:', penaltyError);
+              }
+
+              setTrips(trips.filter(t => t.id !== tripId));
+              Alert.alert('Trajet annulé', 'Votre trajet a été annulé et les passagers ont été notifiés.');
+            } catch (error) {
+              console.error('Erreur annulation:', error);
+              Alert.alert('Erreur', 'Impossible d\'annuler le trajet');
+            }
+          },
         },
-      },
-    ]);
+      ]
+    );
   };
 
   const handleViewPassengers = (tripId: string, departure: string, destination: string): void => {

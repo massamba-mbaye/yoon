@@ -70,20 +70,30 @@ export class ReputationService {
       }
 
       const userData = userDoc.data() as User;
+      const now = new Date();
+
+      // Reset recentCancellationsCount if last cancellation was more than 30 days ago
+      const lastCancellation = userData.lastCancellationDateAsPassenger
+        ? new Date(userData.lastCancellationDateAsPassenger)
+        : null;
+      const daysSinceLast = lastCancellation
+        ? (now.getTime() - lastCancellation.getTime()) / (1000 * 60 * 60 * 24)
+        : Infinity;
+      const newRecentCount = daysSinceLast > 30 ? 1 : (userData.recentCancellationsCount || 0) + 1;
 
       const newReliabilityScore = this.calculateReliabilityScore(
         userData.totalTripsAsPassenger || 0,
         (userData.totalCancellationsAsPassenger || 0) + 1,
-        (userData.recentCancellationsCount || 0) + 1
+        newRecentCount
       );
 
       transaction.update(userRef, {
         rating: Math.max(0, (userData.rating || 5) - ratingPenalty),
         totalCancellationsAsPassenger: increment(1),
-        recentCancellationsCount: increment(1),
-        lastCancellationDateAsPassenger: new Date().toISOString(),
+        recentCancellationsCount: newRecentCount,
+        lastCancellationDateAsPassenger: now.toISOString(),
         reliabilityScore: newReliabilityScore,
-        updatedAt: new Date().toISOString(),
+        updatedAt: now.toISOString(),
       });
     });
   }

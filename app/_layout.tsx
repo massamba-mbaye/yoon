@@ -2,6 +2,7 @@ import { auth, db } from '@/config/firebase';
 import { registerForPushNotificationsAsync } from '@/config/notifications';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { AuthService } from '@/services/authService';
+import { notificationService } from '@/services/notificationService';
 import * as Notifications from 'expo-notifications';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { onAuthStateChanged, User } from 'firebase/auth';
@@ -81,6 +82,11 @@ export default function RootLayout() {
           // Enregistrer pour les notifications (non-bloquant)
           registerForPushNotificationsAsync(currentUser.uid).catch(error => {
             console.error("Erreur lors de l'enregistrement des notifications:", error);
+          });
+
+          // Nettoyer les anciennes notifications (non-bloquant)
+          notificationService.deleteOldNotifications(currentUser.uid, 30).catch(error => {
+            console.error('Erreur nettoyage notifications:', error);
           });
         } catch (error) {
           console.error('Erreur lors de la vérification utilisateur:', error);

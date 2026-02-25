@@ -12,6 +12,7 @@ import {
 } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthService } from '@/services/authService';
+import { DEFAULT_USER_STATS } from '@/types/models';
 import { router } from 'expo-router';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
@@ -57,15 +58,18 @@ export default function AuthScreen() {
       setLoading(true);
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
 
-      // Créer le profil utilisateur dans Firestore
+      // Créer le profil utilisateur dans Firestore avec tous les champs requis
+      const now = new Date().toISOString();
       await setDoc(doc(db, 'users', userCredential.user.uid), {
+        uid: userCredential.user.uid,
         name,
         email,
         phone,
-        rating: 0,
-        tripsCount: 0,
+        rating: 5,
         verified: false,
-        createdAt: new Date().toISOString(),
+        createdAt: now,
+        updatedAt: now,
+        ...DEFAULT_USER_STATS,
       });
 
       // Rediriger vers la configuration du PIN

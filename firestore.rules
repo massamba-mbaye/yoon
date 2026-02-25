@@ -16,13 +16,23 @@ service cloud.firestore {
     }
 
     // Users collection
-    // Note: update autorisé pour tout utilisateur authentifié car les transactions
-    // de réservation nécessitent la mise à jour du crédit du conducteur par le passager.
-    // En production, utiliser Cloud Functions pour sécuriser ces opérations.
+    // Owners can update any field.
+    // Other authenticated users (e.g. passenger triggering a driver commission deduction)
+    // may only update financial/stats fields — never personal info.
+    // TODO: Replace cross-user updates with Cloud Functions for proper security.
     match /users/{userId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && isOwner(userId);
-      allow update: if isAuthenticated() && userExists();
+      allow update: if isAuthenticated() && (
+        isOwner(userId) ||
+        (userExists() && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['creditBalance', 'totalCreditSpent', 'totalCreditRefunded',
+                    'totalCreditPurchased', 'cancellationCountAsDriver',
+                    'lastCancellationDateAsDriver', 'rating', 'suspendedUntil',
+                    'totalTripsAsPassenger', 'totalTripsAsDriver',
+                    'recentCancellationsCount', 'totalCancellationsAsPassenger',
+                    'reliabilityScore', 'lastCancellationDateAsPassenger', 'updatedAt']))
+      );
       allow delete: if false;
     }
 
@@ -36,9 +46,12 @@ service cloud.firestore {
                     && request.resource.data.status == 'upcoming'
                     && request.resource.data.availableSeats <= request.resource.data.totalSeats;
 
+      // Driver can update any field; passengers can only update availableSeats (booking).
       allow update: if isAuthenticated()
                     && userExists()
-                    && request.resource.data.driverId == resource.data.driverId;
+                    && (resource.data.driverId == request.auth.uid
+                        || request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['availableSeats', 'updatedAt']));
 
       allow delete: if isAuthenticated()
                     && resource.data.driverId == request.auth.uid;
@@ -65,11 +78,12 @@ service cloud.firestore {
     }
 
     // Credit Transactions collection
+    // Allow any authenticated user to create transactions (needed for passenger-triggered
+    // driver commission deductions). TODO: Replace with Cloud Functions.
     match /creditTransactions/{transactionId} {
       allow read: if isAuthenticated()
                   && resource.data.userId == request.auth.uid;
-      allow create: if isAuthenticated()
-                    && request.resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated();
       allow update, delete: if false;
     }
 
@@ -80,10 +94,11 @@ service cloud.firestore {
       allow update: if isAuthenticated()
                     && resource.data.userId == request.auth.uid;
       allow create: if isAuthenticated();
-      allow delete: if false;
+      allow delete: if isAuthenticated()
+                    && resource.data.userId == request.auth.uid;
     }
 
-    // Messages collection (existante, conservée)
+    // Messages collection
     match /messages/{messageId} {
       allow read: if isAuthenticated()
                   && (resource.data.senderId == request.auth.uid

@@ -4,7 +4,9 @@ import { auth, db } from '@/config/firebase';
 import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { calculateRoadDistance, LocationData } from '@/services/locationService';
+import { CreditService } from '@/services/credit/creditService';
 import { FirestoreUserData } from '@/types/global';
+import { User, TripStatus } from '@/types/models';
 import { calculateCarpoolingPrice } from '@/data/carpoolingPricing';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
@@ -137,6 +139,13 @@ export default function PublishScreen() {
       return;
     }
 
+    // Departure and destination must be different
+    if (departureLocation.placeId && destinationLocation.placeId &&
+        departureLocation.placeId === destinationLocation.placeId) {
+      Alert.alert('Erreur', 'Le départ et la destination doivent être différents');
+      return;
+    }
+
     const seatsNum = parseInt(seats, 10);
 
     if (isNaN(seatsNum) || seatsNum <= 0 || seatsNum > 8) {
@@ -166,7 +175,36 @@ export default function PublishScreen() {
         return;
       }
 
-      const userData = userDoc.data() as FirestoreUserData;
+      const userData = userDoc.data() as FirestoreUserData & Partial<User>;
+
+      // Check if driver is suspended
+      if (userData.suspendedUntil) {
+        const suspendedUntil = new Date(userData.suspendedUntil);
+        if (suspendedUntil > new Date()) {
+          Alert.alert(
+            'Compte suspendu',
+            `Votre compte est suspendu jusqu'au ${suspendedUntil.toLocaleDateString('fr-FR')} ` +
+              'en raison d\'annulations répétées.'
+          );
+          return;
+        }
+      }
+
+      // Check driver has enough credit to cover at least one booking's commission
+      const requiredCredit = CreditService.calculateRequiredCredit(calculatedPrice, seatsNum);
+      const creditCheck = await CreditService.canPublishTrip(user.uid, calculatedPrice, seatsNum);
+
+      if (!creditCheck.canPublish) {
+        Alert.alert(
+          'Crédit insuffisant',
+          `Vous avez besoin de ${requiredCredit.toLocaleString('fr-FR')} FCFA de crédit pour ` +
+            `publier ce trajet.\nSolde actuel : ${creditCheck.currentBalance.toLocaleString('fr-FR')} FCFA.\n` +
+            `Manque : ${creditCheck.missingCredit.toLocaleString('fr-FR')} FCFA.`
+        );
+        return;
+      }
+
+      const now = new Date().toISOString();
 
       await addDoc(collection(db, 'trips'), {
         departure: departure.trim(),
@@ -193,10 +231,15 @@ export default function PublishScreen() {
         totalSeats: seatsNum,
         driverId: user.uid,
         driverName: userData?.name || 'Utilisateur',
+        driverPhone: userData?.phone || '',
         driverRating: userData?.rating || 0,
         driverTripsCount: userData?.tripsCount || 0,
-        status: 'active',
-        createdAt: new Date().toISOString(),
+        status: TripStatus.UPCOMING,
+        requiredCredit,
+        creditReserved: 0,
+        creditStatus: 'sufficient',
+        createdAt: now,
+        updatedAt: now,
       });
 
       setDeparture('');

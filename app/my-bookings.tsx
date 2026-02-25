@@ -11,11 +11,12 @@ import {
   Typography,
 } from '@/constants/theme';
 import { FirestoreBookingData, FirestoreTripData } from '@/types/global';
+import { CreditService } from '@/services/credit/creditService';
+import { ReputationService } from '@/services/reputation/reputationService';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useRouter } from 'expo-router';
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -40,6 +41,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 interface Booking {
   id: string;
   tripId: string;
+  driverId: string;
   seatsBooked: number;
   totalPrice: number;
   status: string;
@@ -85,6 +87,7 @@ export default function MyBookingsScreen() {
           bookingsData.push({
             id: docSnapshot.id,
             tripId: bookingData.tripId,
+            driverId: (bookingData as any).driverId || '',
             seatsBooked: bookingData.seatsBooked || 0,
             totalPrice: bookingData.totalPrice || 0,
             status: bookingData.status || 'pending',
@@ -149,15 +152,53 @@ Réservé via Yoon`;
         style: 'destructive',
         onPress: async () => {
           try {
-            await deleteDoc(doc(db, 'bookings', booking.id));
+            const now = new Date().toISOString();
 
-            const tripRef = doc(db, 'trips', booking.tripId);
-            await updateDoc(tripRef, {
-              availableSeats: increment(booking.seatsBooked),
+            // Update booking status instead of deleting
+            await updateDoc(doc(db, 'bookings', booking.id), {
+              status: 'cancelled_by_passenger',
+              cancelledAt: now,
+              updatedAt: now,
             });
 
-            setBookings(bookings.filter(b => b.id !== booking.id));
+            // Restore seats on the trip
+            await updateDoc(doc(db, 'trips', booking.tripId), {
+              availableSeats: increment(booking.seatsBooked),
+              updatedAt: now,
+            });
 
+            // Apply reputation penalty to passenger
+            if (booking.trip?.date && booking.trip?.time) {
+              try {
+                const user = auth.currentUser;
+                if (user) {
+                  await ReputationService.applyPassengerCancellationPenalty(
+                    user.uid,
+                    booking.trip.date,
+                    booking.trip.time
+                  );
+                }
+              } catch (penaltyError) {
+                console.error('Error applying cancellation penalty:', penaltyError);
+              }
+            }
+
+            // Refund commission to driver (commission = 10% of total price)
+            if (booking.driverId) {
+              try {
+                const commission = Math.ceil(booking.totalPrice * 0.1);
+                await CreditService.refundCreditForCancellation(
+                  booking.driverId,
+                  booking.id,
+                  booking.tripId,
+                  commission
+                );
+              } catch (refundError) {
+                console.error('Error refunding driver credit:', refundError);
+              }
+            }
+
+            setBookings(bookings.filter(b => b.id !== booking.id));
             Alert.alert('Succès', 'Réservation annulée');
           } catch (error) {
             console.error('Error canceling booking:', error);

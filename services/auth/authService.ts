@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import { auth, db } from '@/config/firebase';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { DEFAULT_USER_STATS } from '@/types/models';
 import { PinService } from './pinService';
 import { BiometricService } from './biometricService';
 
@@ -54,14 +55,17 @@ export class AuthService {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
 
+      const now = new Date().toISOString();
       await setDoc(doc(db, 'users', userCredential.user.uid), {
+        uid: userCredential.user.uid,
         name: data.name,
         email: data.email,
         phone: data.phone,
-        rating: 0,
-        tripsCount: 0,
+        rating: 5,
         verified: false,
-        createdAt: new Date().toISOString(),
+        createdAt: now,
+        updatedAt: now,
+        ...DEFAULT_USER_STATS,
       });
 
       return userCredential.user;

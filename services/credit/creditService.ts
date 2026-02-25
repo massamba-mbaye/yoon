@@ -41,6 +41,14 @@ export class CreditService {
       throw new Error(waveResponse.errorMessage || 'Paiement Wave échoué');
     }
 
+    // Guard against pending payments — do not credit until Wave confirms success.
+    if (waveResponse.status === 'pending') {
+      throw new Error(
+        'Votre paiement Wave est en attente de confirmation. ' +
+          'Votre crédit sera ajouté automatiquement une fois le paiement validé.'
+      );
+    }
+
     // 2. Transaction Firestore atomique : crédit + transaction
     const transaction = await runTransaction(db, async txn => {
       const userRef = doc(db, 'users', userId);
